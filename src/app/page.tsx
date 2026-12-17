@@ -127,8 +127,8 @@ export default function Home() {
     setInput("");
     setBusy(true);
     try {
-      const pdfIntent = /\\b(pdf|pdf file|pdf document)\\b/i.test(text) && /\\b(create|make|generate|export|prepare|produce|turn into|convert)\\b/i.test(text);
-      const websiteIntent = /\\b(website|web site|html site|html website)\\b/i.test(text) && /\\b(create|make|generate|build|develop|design|code|produce)\\b/i.test(text);
+      const pdfIntent = /\b(pdf|pdf file|pdf document)\b/i.test(text) && /\b(create|make|generate|export|prepare|produce|turn into|convert)\b/i.test(text);
+      const websiteIntent = /\b(website|web site|html site|html website)\b/i.test(text) && /\b(create|make|generate|build|develop|design|code|produce)\b/i.test(text);
       if (pdfIntent || websiteIntent) {
         const kind = websiteIntent ? "website" : "document";
         const response = await fetch("/api/create", {
