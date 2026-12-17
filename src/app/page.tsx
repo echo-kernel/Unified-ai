@@ -33,6 +33,8 @@ export default function Home() {
   const [history, setHistory] = useState<any[]>([]);
   const [saveStatus, setSaveStatus] = useState("Saved on this device");
   const [section, setSection] = useState<Section>("chat");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [provider, setProvider] = useState("gemini");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -185,32 +187,35 @@ export default function Home() {
     setConversationId("");
     setMessages([{ role: "assistant", content: "New conversation started. What would you like to work on?" }]);
     setSection("chat");
+    setSidebarOpen(false);
   }
 
   if (!localReady) return <main className="authShell"><div className="authCard">Loading Unified AI…</div></main>;
 
   return <main className="appShell">
-    <aside className="sidebar">
-      <button className="brand" onClick={() => setSection("chat")}><span className="brandMark">✳</span><span><b>Unified AI</b><small>YOUR AI WORKSPACE</small></span></button>
+    {sidebarOpen && <button className="drawerScrim" aria-label="Close navigation" onClick={()=>setSidebarOpen(false)} />}
+    <aside className={sidebarOpen?"sidebar sidebarOpen":"sidebar"}>
+      <div className="drawerTop"><button className="drawerBrand" onClick={()=>{setSection("chat");setSidebarOpen(false);}}><span className="brandMark">✳</span> Unified AI</button><button className="iconButton drawerClose" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}>×</button></div>
       <button className="newChat" onClick={newChat}><span>＋</span> New chat</button>
-      <div className="navCaption">WORKSPACE</div>
-      <nav className="sideNav">{nav.map(item => <button key={item.id} className={section===item.id?"navItem active":"navItem"} onClick={()=>setSection(item.id)}><span className="navIcon">{item.icon}</span>{item.label}{item.id==="plugins" && <span className="navCount">{plugins.filter(p=>p.status==="active").length}</span>}</button>)}</nav>
-      <div className="sidebarBottom"><div className="planPill">Local device storage</div><div className="planPill"><span className="onlineDot"/> Free-first workspace</div><small>Unified AI · Early access</small></div>
+      <button className="drawerSearch" onClick={()=>{setSection("activity");setSidebarOpen(false);}}>⌕ <span>Search chats</span></button>
+      <div className="navCaption">YOUR LIBRARY</div>
+      <nav className="sideNav">{nav.filter(item=>item.id!=="chat").map(item => <button key={item.id} className={section===item.id?"navItem active":"navItem"} onClick={()=>{setSection(item.id);setSidebarOpen(false);}}><span className="navIcon">{item.icon}</span>{item.label}{item.id==="plugins" && <span className="navCount">{plugins.filter(p=>p.status==="active").length}</span>}</button>)}</nav>
+      <div className="drawerRecent"><div className="navCaption">RECENT</div>{history.slice(0,7).map(item=><button key={item.id} onClick={()=>{setConversationId(item.id);setMessages(item.messages||[]);setSection("chat");setSidebarOpen(false);}}>{item.title}</button>)}</div>
+      <div className="sidebarBottom"><button className="drawerSettings" onClick={()=>{setSection("settings");setSidebarOpen(false);}}>⚙ <span>Settings</span></button><div className="drawerAccount"><span className="profileDot">U</span><span><b>Local workspace</b><small>Saved on this device</small></span></div></div>
     </aside>
 
     <section className="workspace">
       <header className="topbar">
-        <div className="mobileBrand"><span className="brandMark">✳</span> Unified AI</div>
-        <div className="breadcrumb">Workspace <span>/</span> {nav.find(n=>n.id===section)?.label}</div>
-        <div className="topActions"><span className="engineLabel">ENGINE</span><select value={provider} onChange={e=>setProvider(e.target.value)}><option value="gemini">Gemini</option><option value="openai">OpenAI (optional)</option></select><span className="profileDot" title="Local device storage">U</span></div>
+        <div className="topLeft"><button className="iconButton menuButton" aria-label="Open menu" onClick={()=>setSidebarOpen(true)}>☰</button><button className="modelPicker" onClick={()=>setProvider(provider==="gemini"?"openai":"gemini")}><span>{provider==="gemini"?"Gemini":"OpenAI"}</span><span className="modelChevron">⌄</span></button></div>
+        <div className="topActions"><button className="iconButton" title="Temporary chat (not saved separately)" onClick={newChat}>▱</button><span className="topPlan">Unified AI</span></div>
       </header>
 
       {section==="chat" && <div className="chatView">
-        <div className="chatMessages">{messages.length===1 && <div className="welcomeBlock"><div className="welcomeIcon">✳</div><div className="eyebrow">ONE PLACE FOR YOUR IDEAS</div><h1>What can I help you with?</h1><p>Ask, create, learn or explore. Your connected tools will be available alongside your AI.</p><div className="suggestionGrid">{["Explain a difficult concept","Help me research a topic","Write or improve something","Debug my code"].map((s,i)=><button key={s} className="suggestion" onClick={()=>setInput(s)}><span>{["✧","⌕","✎","</>"][i]}</span>{s}<b>↗</b></button>)}</div></div>}
+        <div className="chatMessages">{messages.length===1 && <div className="welcomeBlock"><div className="welcomeGem">✳</div><h1>Hi there,</h1><h2>What would you like to explore?</h2><p>Ask anything, or make something amazing.</p><div className="homeSuggestions">{[{icon:"✧",label:"Create an image",prompt:"Create an image of "},{icon:"▤",label:"Generate a PDF",prompt:"Generate a detailed PDF about "},{icon:"⌘",label:"Build a website",prompt:"Build a responsive HTML website for "},{icon:"◉",label:"Help me learn",prompt:"Teach me step by step: "}].map(x=><button key={x.label} onClick={()=>setInput(x.prompt)}><span>{x.icon}</span>{x.label}</button>)}</div></div>}
           {messages.map((m,i)=><div className={"messageRow "+m.role} key={i}><div className="messageAvatar">{m.role==="user"?"U":"✳"}</div><div className="messageBody"><b>{m.role==="user"?"You":"Unified AI"}</b><p>{m.content}</p>{m.artifact&&m.artifact.kind==="document"&&<><pre className="artifactPreview">{m.artifact.content}</pre><button className="primaryButton" onClick={()=>downloadPdf(m.artifact!.content,"Unified AI generated document")}>↓ Download PDF</button></>}{m.artifact&&m.artifact.kind==="website"&&<><iframe title="Generated website preview" sandbox="allow-scripts" srcDoc={m.artifact.content} style={{width:"100%",height:"560px",border:"1px solid #777",borderRadius:"12px",background:"#fff"}}/><button className="primaryButton" onClick={()=>downloadHtml(m.artifact!.content)}>↓ Download HTML website</button></>}{m.role === "assistant" && !m.artifact && <button className="secondaryButton pdfButton" onClick={() => downloadPdf(m.content, "Unified AI response")}>↓ Download response as PDF</button>}</div></div>)}
           {busy && <div className="typing"><span/> <span/> <span/> Thinking…</div>}
         </div>
-        <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI anything…" rows={2}/><div className="composerTools"><span>{saveStatus} · Gemini tools: calculator · current time</span><button onClick={()=>void send()} disabled={busy||!input.trim()}>{busy?"…":"↑"}</button></div></div><small>AI can make mistakes. Verify important information.</small></div>
+        <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI" rows={2}/><div className="composerTools"><div className="composerLeft"><button className="composerIcon" aria-label="Open tools and uploads" onClick={()=>setToolsOpen(v=>!v)}>＋</button>{toolsOpen&&<div className="toolsPopover"><b>Tools</b><button onClick={()=>{setInput("Generate a polished PDF about ");setToolsOpen(false);}}>▤ Generate PDF</button><button onClick={()=>{setInput("Build a responsive HTML website for ");setToolsOpen(false);}}>▱ Create website</button><button onClick={()=>{setSection("image");setToolsOpen(false);}}>✧ Create image</button><button onClick={()=>{setSection("canvas");setToolsOpen(false);}}>▧ Open Canvas</button><button onClick={()=>{setSection("plugins");setToolsOpen(false);}}>⌘ Plugins</button></div>}<button className="composerTextTool" onClick={()=>setSection("explore")}>Tools</button></div><div className="composerRight"><button className="composerIcon micIcon" title="Voice input is not connected yet" onClick={()=>setInput(v=>v)}>♩</button><button className="sendButton" onClick={()=>void send()} disabled={busy||!input.trim()}>{busy?"…":"↑"}</button></div></div></div><small>{saveStatus} · AI can make mistakes. Verify important information.</small></div>
       </div>}
 
       {section==="explore" && <div className="pageContent"><div className="pageHeading"><div className="eyebrow">DISCOVER</div><h1>Explore</h1><p>Choose a workspace to get started with a focused assistant.</p></div><div className="featureGrid">{exploreItems.map(item=><button className="featureCard" key={item.title} onClick={()=>{setInput(item.prompt);setSection("chat");}}><span className="featureIcon">{item.icon}</span><h3>{item.title}</h3><p>{item.desc}</p><span className="cardArrow">Start a chat ↗</span></button>)}</div><div className="notice"><b>More capabilities are being added.</b><span>Image generation, live web research, voice and additional media tools require their own supported integrations.</span></div></div>}
@@ -239,6 +244,6 @@ export default function Home() {
 
       {section==="settings" && <div className="pageContent"><div className="pageHeading"><div className="eyebrow">PREFERENCES</div><h1>Settings</h1><p>Configure your AI workspace.</p></div><div className="settingsCard"><div><h3>AI engine</h3><p>Choose which configured provider handles new messages.</p></div><select value={provider} onChange={e=>setProvider(e.target.value)}><option value="gemini">Gemini</option><option value="openai">OpenAI (optional)</option></select></div><div className="settingsCard"><div><h3>API configuration</h3><p>API keys are read on the server and should be stored as private Vercel environment variables.</p></div><span className="state plannedState">Server-side</span></div><div className="settingsCard"><div><h3>Integrations</h3><p>Manage available tools and see planned connectors.</p></div><button className="secondaryButton" onClick={()=>setSection("plugins")}>Open directory</button></div></div>}
     </section>
-    <nav className="mobileNav">{nav.slice(0,6).map(item=><button key={item.id} className={section===item.id?"mobileNavActive":""} onClick={()=>setSection(item.id)}><span>{item.icon}</span>{item.label}</button>)}</nav>
+
   </main>;
 }
