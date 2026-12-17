@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
 import { plugins } from "@/lib/plugins";
 import ReactMarkdown from "react-markdown";
@@ -52,6 +52,7 @@ export default function Home() {
   const [provider, setProvider] = useState("gemini");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const requestController = useRef<AbortController | null>(null);
   const [busySince, setBusySince] = useState<number | null>(null);
   const [busyElapsed, setBusyElapsed] = useState(0);
   const [filter, setFilter] = useState("");
@@ -153,6 +154,8 @@ export default function Home() {
     setInput("");
     setBusy(true);
     setBusySince(Date.now());
+    const controller = new AbortController();
+    requestController.current = controller;
     try {
       const pdfSubject = /\b(pdf|pdf file|pdf document|question paper|worksheet|question set)\b/i.test(text);
       const pdfAction = /\b(create|make|generate|export|prepare|produce|turn into|convert|give me|send me|download|i need|i want|please|can you)\b/i.test(text);
@@ -163,7 +166,8 @@ export default function Home() {
         const response = await fetch("/api/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind, prompt: text })
+          body: JSON.stringify({ kind, prompt: text }),
+          signal: controller.signal
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Creation failed.");
@@ -178,7 +182,8 @@ export default function Home() {
         const response = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, provider, messages: nextMessages.filter(m => !m.artifact).slice(-20).map(m => ({ role: m.role, content: m.content })) })
+          body: JSON.stringify({ message: text, provider, messages: nextMessages.filter(m => !m.artifact).slice(-20).map(m => ({ role: m.role, content: m.content })) }),
+          signal: controller.signal
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "The AI request failed.");
@@ -188,14 +193,25 @@ export default function Home() {
         saveConversation(completed);
       }
     } catch (error) {
-      const reason = error instanceof Error ? error.message : "Unexpected request error.";
-      const completed: Message[] = [...nextMessages, { role: "assistant", content: "I couldn't complete that request: " + reason }];
-      setMessages(completed);
-      saveConversation(completed);
+      if (error instanceof Error && error.name === "AbortError") {
+        const completed: Message[] = [...nextMessages, { role: "assistant", content: "Response stopped." }];
+        setMessages(completed);
+        saveConversation(completed);
+      } else {
+        const reason = error instanceof Error ? error.message : "Unexpected request error.";
+        const completed: Message[] = [...nextMessages, { role: "assistant", content: "I couldn't complete that request: " + reason }];
+        setMessages(completed);
+        saveConversation(completed);
+      }
     } finally {
+      if (requestController.current === controller) requestController.current = null;
       setBusy(false);
       setBusySince(null);
     }
+  }
+
+  function stopResponse() {
+    requestController.current?.abort();
   }
 
   function downloadHtml(content: string) {
@@ -243,7 +259,7 @@ export default function Home() {
           {messages.map((m,i)=><div className={"messageRow "+m.role} key={i}><div className="messageAvatar">{m.role==="user"?"U":"✳"}</div><div className="messageBody"><b>{m.role==="user"?"You":"Unified AI"}</b><div className="messageText"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{normalizeMathDelimiters(m.content)}</ReactMarkdown></div>{m.artifact&&m.artifact.kind==="document"&&<><pre className="artifactPreview">{m.artifact.content}</pre><button className="primaryButton" onClick={()=>downloadPdf(m.artifact!.content,"Unified AI generated document")}>↓ Download PDF</button></>}{m.artifact&&m.artifact.kind==="website"&&<><iframe title="Generated website preview" sandbox="allow-scripts" srcDoc={m.artifact.content} style={{width:"100%",height:"560px",border:"1px solid #777",borderRadius:"12px",background:"#fff"}}/><button className="primaryButton" onClick={()=>downloadHtml(m.artifact!.content)}>↓ Download HTML website</button></>}{m.role === "assistant" && !m.artifact && <button className="secondaryButton pdfButton" onClick={() => downloadPdf(m.content, "Unified AI response")}>↓ Download response as PDF</button>}</div></div>)}
           {calculatorOpen && <div className="inlineCalculator"><div className="calculatorHeader"><b>Quick calculator</b><button className="secondaryButton" onClick={()=>setCalculatorOpen(false)}>Close</button></div><div className="calculatorInputs"><input aria-label="First number" inputMode="decimal" value={calcA} onChange={e=>setCalcA(e.target.value)} /><select aria-label="Operation" value={calcOp} onChange={e=>setCalcOp(e.target.value)}><option value="+">+</option><option value="-">−</option><option value="*">×</option><option value="/">÷</option></select><input aria-label="Second number" inputMode="decimal" value={calcB} onChange={e=>setCalcB(e.target.value)} /></div><div className="calculatorResult">Result: {(()=>{const a=Number(calcA),b=Number(calcB);if(!calcA.trim()||!calcB.trim()||!Number.isFinite(a)||!Number.isFinite(b))return "Enter valid numbers";if(calcOp==="/"&&b===0)return "Cannot divide by zero";const n=calcOp==="+"?a+b:calcOp==="-"?a-b:calcOp==="*"?a*b:a/b;return Number.isFinite(n)?String(Number(n.toPrecision(12))):"Invalid result";})()}</div><small>Use this while solving questions; your chat stays open.</small></div>}{busy && <div className="workingStatus" role="status" aria-live="polite"><div className="workingTop"><span className="workingPulse"><i/><i/><i/></span><strong>{busyElapsed < 8 ? "Sending your message…" : busyElapsed < 25 ? "Waiting for the AI response…" : busyElapsed < 60 ? "Still waiting for a response…" : "This is taking longer than expected…"}</strong><span className="workingTimer">{busyElapsed}s</span></div><div className="workingTrack"><span/></div><p>{busyElapsed < 25 ? "Your request has been sent. The response will appear here when the server replies." : busyElapsed < 60 ? "The request is still pending. This may be a slow model response or a temporary network delay." : "If this continues, check your internet connection and the API key, quota or provider status in your deployment settings."}</p></div>}
         </div>
-        <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI" rows={2}/><div className="composerTools"><div className="composerLeft"><button className="composerIcon" aria-label="Open tools and uploads" onClick={()=>setToolsOpen(v=>!v)}>＋</button>{toolsOpen&&<div className="toolsPopover"><b>Tools</b><button onClick={()=>{setCalculatorOpen(true);setToolsOpen(false);}}>🧮 Open calculator</button><button onClick={()=>{setInput("Create an interactive-style quiz for me on this topic. Ask one question at a time, wait for my answer, then score it and explain the solution. Topic: ");setToolsOpen(false);}}>☑ Start a quiz</button><button onClick={()=>{setInput("Generate a polished PDF about ");setToolsOpen(false);}}>▤ Generate PDF</button><button onClick={()=>{setInput("Build a responsive HTML website for ");setToolsOpen(false);}}>▱ Create website</button><button onClick={()=>{setSection("image");setToolsOpen(false);}}>✧ Create image</button><button onClick={()=>{setSection("canvas");setToolsOpen(false);}}>▧ Open Canvas</button><button onClick={()=>{setSection("plugins");setToolsOpen(false);}}>⌘ Plugins</button></div>}<button className="composerTextTool" onClick={()=>setCalculatorOpen(v=>!v)}>🧮 Calculator</button><button className="composerTextTool" onClick={()=>{setInput("Start a one-question-at-a-time quiz on: ");}}>Quiz</button><button className="composerTextTool" onClick={()=>setSection("explore")}>Tools</button></div><div className="composerRight"><button className="composerIcon micIcon" title="Voice input is not connected yet" onClick={()=>setInput(v=>v)}>♩</button><button className="sendButton" onClick={()=>void send()} disabled={busy||!input.trim()}>{busy?"…":"↑"}</button></div></div></div><small>{saveStatus} · AI can make mistakes. Verify important information.</small></div>
+        <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI" rows={2}/><div className="composerTools"><div className="composerLeft"><button className="composerIcon" aria-label="Open tools and uploads" onClick={()=>setToolsOpen(v=>!v)}>＋</button>{toolsOpen&&<div className="toolsPopover"><b>Tools</b><button onClick={()=>{setCalculatorOpen(true);setToolsOpen(false);}}>🧮 Open calculator</button><button onClick={()=>{setInput("Create an interactive-style quiz for me on this topic. Ask one question at a time, wait for my answer, then score it and explain the solution. Topic: ");setToolsOpen(false);}}>☑ Start a quiz</button><button onClick={()=>{setInput("Generate a polished PDF about ");setToolsOpen(false);}}>▤ Generate PDF</button><button onClick={()=>{setInput("Build a responsive HTML website for ");setToolsOpen(false);}}>▱ Create website</button><button onClick={()=>{setSection("image");setToolsOpen(false);}}>✧ Create image</button><button onClick={()=>{setSection("canvas");setToolsOpen(false);}}>▧ Open Canvas</button><button onClick={()=>{setSection("plugins");setToolsOpen(false);}}>⌘ Plugins</button></div>}<button className="composerTextTool" onClick={()=>setCalculatorOpen(v=>!v)}>🧮 Calculator</button><button className="composerTextTool" onClick={()=>{setInput("Start a one-question-at-a-time quiz on: ");}}>Quiz</button><button className="composerTextTool" onClick={()=>setSection("explore")}>Tools</button></div><div className="composerRight"><button className="composerIcon micIcon" title="Voice input is not connected yet" onClick={()=>setInput(v=>v)}>♩</button><button className={busy?"sendButton stopButton":"sendButton"} onClick={()=>busy?stopResponse():void send()} disabled={!busy&&!input.trim()} aria-label={busy?"Stop generating":"Send message"} title={busy?"Stop generating":"Send message"}>{busy?"■":"↑"}</button></div></div></div><small>{saveStatus} · AI can make mistakes. Verify important information.</small></div>
       </div>}
 
       {section==="explore" && <div className="pageContent"><div className="pageHeading"><div className="eyebrow">DISCOVER</div><h1>Explore</h1><p>Choose a workspace to get started with a focused assistant.</p></div><div className="featureGrid">{exploreItems.map(item=><button className="featureCard" key={item.title} onClick={()=>{setInput(item.prompt);setSection("chat");}}><span className="featureIcon">{item.icon}</span><h3>{item.title}</h3><p>{item.desc}</p><span className="cardArrow">Start a chat ↗</span></button>)}</div><div className="notice"><b>More capabilities are being added.</b><span>Image generation, live web research, voice and additional media tools require their own supported integrations.</span></div></div>}
