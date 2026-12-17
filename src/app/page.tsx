@@ -255,13 +255,11 @@ export default function Home() {
   async function runGithubWrite(){if(!ghConfirm||ghWriteBusy)return;setGhWriteBusy(true);setGhWriteResult("");try{const payload:any={owner:ghOwner,repo:ghRepo,action:ghAction,confirmed:true};if(["create_issue","create_pull_request"].includes(ghAction)){payload.title=ghTitle;payload.body=ghBody;}if(["put_file","delete_file"].includes(ghAction)){payload.path=ghPath;payload.message=ghCommit;if(ghAction==="put_file")payload.content=ghContent;}if(ghAction==="create_branch"){payload.branch=ghBranch;payload.base=ghBase;}if(ghAction==="create_pull_request"){payload.head=ghBranch;payload.base=ghBase;}if(["update_issue","comment_issue","merge_pull_request"].includes(ghAction))payload.number=Number(ghNumber);if(ghAction==="update_issue"){if(ghTitle.trim())payload.title=ghTitle;if(ghBody.trim())payload.body=ghBody;payload.state=ghBase==="open"||ghBase==="closed"?ghBase:undefined;}if(ghAction==="comment_issue")payload.comment=ghBody;if(ghAction==="merge_pull_request")payload.merge_method=ghBase;const r=await fetch("/api/github/write",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"GitHub write failed");setGhWriteResult(d.url?"Completed: "+d.url:"GitHub change committed successfully.");setGhConfirm(false);if(ghAction==="create_issue")setGhTitle("");}catch(e){setGhWriteResult(e instanceof Error?e.message:"GitHub write failed");}finally{setGhWriteBusy(false);}}
 
   function updateQuiz(messageIndex: number, updater: (quiz: QuizData) => QuizData) {
-    setMessages(current => {
-      const updated = current.map((message, index) => index === messageIndex && message.quiz
-        ? { ...message, quiz: updater(message.quiz) }
-        : message);
-      saveConversation(updated);
-      return updated;
-    });
+    const updated = messages.map((message, index) => index === messageIndex && message.quiz
+      ? { ...message, quiz: updater(message.quiz) }
+      : message);
+    setMessages(updated);
+    saveConversation(updated);
   }
 
   function chooseQuizOption(messageIndex: number, optionIndex: number) {
