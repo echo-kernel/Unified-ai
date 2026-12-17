@@ -88,7 +88,7 @@ function calculate(expression: string): number {
 
 const githubName = /^[a-zA-Z0-9-]{1,39}$/;
 const githubRepo = /^[a-zA-Z0-9_.-]{1,100}$/;
-const githubPath = /^[a-zA-Z0-9_./ -]{1,240}$/;
+const githubPath = new RegExp("^[a-zA-Z0-9_./ -]{1,240}$");
 function isSafeGithubPath(path: string): boolean { return githubPath.test(path) && !path.startsWith("/") && !path.split("/").includes(".."); }
 
 async function githubRequest(ownerValue: unknown, repoValue: unknown, path: string, init: RequestInit = {}) {
