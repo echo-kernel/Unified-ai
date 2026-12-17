@@ -100,6 +100,6 @@ export default function Home() {
 
       {section==="settings" && <div className="pageContent"><div className="pageHeading"><div className="eyebrow">PREFERENCES</div><h1>Settings</h1><p>Configure your AI workspace.</p></div><div className="settingsCard"><div><h3>AI engine</h3><p>Choose which configured provider handles new messages.</p></div><select value={provider} onChange={e=>setProvider(e.target.value)}><option value="gemini">Gemini</option><option value="openai">OpenAI (optional)</option></select></div><div className="settingsCard"><div><h3>API configuration</h3><p>API keys are read on the server and should be stored as private Vercel environment variables.</p></div><span className="state plannedState">Server-side</span></div><div className="settingsCard"><div><h3>Integrations</h3><p>Manage available tools and see planned connectors.</p></div><button className="secondaryButton" onClick={()=>setSection("plugins")}>Open directory</button></div></div>}
     </section>
-    <nav className="mobileNav">{nav.slice(0,5).map(item=><button key={item.id} className={section===item.id?"mobileNavActive":""} onClick={()=>setSection(item.id)}><span>{item.icon}</span>{item.label}</button>)}</nav>
+    <nav className="mobileNav">{nav.slice(0,6).map(item=><button key={item.id} className={section===item.id?"mobileNavActive":""} onClick={()=>setSection(item.id)}><span>{item.icon}</span>{item.label}</button>)}</nav>
   </main>;
 }
