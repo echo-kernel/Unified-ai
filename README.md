@@ -1,28 +1,31 @@
 # Unified AI
 
-A free-first, mobile-friendly AI workspace combining supported Gemini and optional OpenAI models with a modular tool gateway.
+Unified AI is a mobile-friendly AI workspace designed to bring a Gemini-like assistant experience together with an extensible plugin directory.
 
-## Implemented in this starter
-- Responsive Next.js chat interface.
-- Server-side Gemini API integration (Gemini 2.5 Flash).
-- Optional server-side OpenAI Responses API integration.
-- Gemini function-calling loop with an allow-listed tool executor.
-- Built-in safe calculator and current-time tools.
-- Plugin directory showing active versus planned integrations.
-- API keys remain server-side.
+## Current implementation
+- Responsive workspace navigation: Chat, Explore, Gems, Library, Plugins, Activity and Settings.
+- Gemini API integration using the Google Gen AI SDK and Interactions API.
+- Optional OpenAI Responses API provider.
+- Gemini tool-calling loop with allow-listed calculator and current-time tools.
+- Custom Gem instructions (currently held in the browser session).
+- Plugin directory with honest active/planned status labels.
+- Server-side API key handling.
+- Installable PWA foundation.
 
 ## Run locally
 1. Install Node.js 20 or newer.
-2. Run \`npm install\`.
-3. Copy \`.env.example\` to \`.env.local\`.
-4. Set \`GEMINI_API_KEY\`. OpenAI is optional.
-5. Run \`npm run dev\` and open http://localhost:3000.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env.local`.
+4. Set `GEMINI_API_KEY`. OpenAI is optional.
+5. Run `npm run dev` and open http://localhost:3000.
 
 ## Environment
-- \`GEMINI_API_KEY\` — required for Gemini requests.
-- \`OPENAI_API_KEY\` — optional; OpenAI requests require a separately billed API account.
+- `GEMINI_API_KEY` — required for Gemini requests.
+- `OPENAI_API_KEY` — optional; OpenAI requests require a separately billed API account.
 
-## Roadmap / not implemented yet
-Google/GitHub OAuth, live web search, real MCP server connections, persistent user accounts and memory, document upload/analysis, browser automation, write-action approval UI, Android packaging, deployment and automated tests. Free API tiers have quotas and can change.
+## Important feature status
+The workspace navigation and starter screens are implemented. The following require additional backend work and are **not yet connected**: persistent chat history/accounts, file uploads and document analysis, live web search, voice, image/media generation, Gmail/Drive/Calendar/GitHub OAuth, browser automation, and scheduled automations. The Gems screen currently stores custom instructions only for the active browser session; it is not yet persistent and does not yet apply a separate system instruction server-side.
+
+Google/Gemini API feature availability and free quotas depend on the account, model and region. Do not assume every Gemini consumer-app feature is exposed through the API.
 
 Never put API keys in browser code or commit real secrets.
