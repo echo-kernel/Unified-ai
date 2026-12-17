@@ -129,7 +129,9 @@ export default function Home() {
     setInput("");
     setBusy(true);
     try {
-      const pdfIntent = /\b(pdf|pdf file|pdf document)\b/i.test(text) && /\b(create|make|generate|export|prepare|produce|turn into|convert)\b/i.test(text);
+      const pdfSubject = /\b(pdf|pdf file|pdf document|question paper|worksheet|question set)\b/i.test(text);
+      const pdfAction = /\b(create|make|generate|export|prepare|produce|turn into|convert|give me|send me|download|i need|i want|please|can you)\b/i.test(text);
+      const pdfIntent = pdfSubject && pdfAction;
       const websiteIntent = /\b(website|web site|html site|html website)\b/i.test(text) && /\b(create|make|generate|build|develop|design|code|produce)\b/i.test(text);
       if (pdfIntent || websiteIntent) {
         const kind = websiteIntent ? "website" : "document";
