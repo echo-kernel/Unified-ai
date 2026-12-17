@@ -119,6 +119,35 @@ export default function Home() {
     doc.save(filename + ".pdf");
   }
 
+  async function send() {
+    const text = input.trim();
+    if (!text || busy) return;
+    const nextMessages: Message[] = [...messages, { role: "user", content: text }];
+    setMessages(nextMessages);
+    setInput("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, provider })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "The AI request failed.");
+      const answer = typeof data.reply === "string" ? data.reply : "No text response was returned.";
+      const completed: Message[] = [...nextMessages, { role: "assistant", content: answer }];
+      setMessages(completed);
+      saveConversation(completed);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Unexpected request error.";
+      const completed: Message[] = [...nextMessages, { role: "assistant", content: "I couldn't complete that request: " + reason }];
+      setMessages(completed);
+      saveConversation(completed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function generateImage(){ if(!imagePrompt.trim()||imageBusy)return; setImageBusy(true);setImageError("");setGeneratedImage("");try{const r=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:imagePrompt})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Image generation failed");setGeneratedImage(d.image);}catch(e){setImageError(e instanceof Error?e.message:"Image generation failed");}finally{setImageBusy(false);}}
   async function inspectGithub(){if(!ghOwner.trim()||!ghRepo.trim()||ghBusy)return;setGhBusy(true);setGhError("");setGhData(null);try{const r=await fetch("/api/github?owner="+encodeURIComponent(ghOwner)+"&repo="+encodeURIComponent(ghRepo));const d=await r.json();if(!r.ok)throw new Error(d.error||"GitHub request failed");setGhData(d);}catch(e){setGhError(e instanceof Error?e.message:"GitHub request failed");}finally{setGhBusy(false);}}
 
