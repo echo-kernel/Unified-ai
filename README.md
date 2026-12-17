@@ -4,8 +4,8 @@ Unified AI is a mobile-friendly AI workspace built around Gemini, with optional 
 
 ## Current implementation
 - Responsive workspace: Chat, Explore, Gems, Library, Plugins, Activity, Settings, Image Studio, Canvas and Create Files.
-- Gemini Interactions API with calculator and current-time function calling.
-- Optional OpenAI Responses API provider.
+- Gemini Interactions API with calculator, current-time, grounded Google Search, public URL context and sandboxed code execution.
+- Optional OpenAI Responses API provider with native web search and shared function tools.
 - Gemini image generation route (availability and billing depend on the Google API account).
 - Public GitHub repository explorer (read-only).
 - Local device storage for chats, Gems and Canvas drafts.
@@ -40,8 +40,10 @@ Generated PDFs and websites use the Gemini API. Output length and availability d
 - `OPENAI_API_KEY` — optional; OpenAI requests require a separately billed API account.
 - `GITHUB_TOKEN` — optional server-side token; current GitHub explorer remains read-only.
 
-## Plugin integration status
-The plugin directory currently contains a small number of working tools and planned integrations. Full read/write access requires provider-specific OAuth/API authorization and implementation. Gmail, Drive, Calendar and GitHub write actions are not yet fully connected. Do not treat a planned connector as active. Future write actions must use least-privilege scopes and explicit confirmation before consequential actions such as sending, publishing or deleting.
+## Tool and integration status
+Working chat capabilities include grounded web search (provider-dependent), public URL context and sandboxed Gemini code execution, alongside calculator, current-time and GitHub tools. Search results can include source citations. Gemini's native tools require a Gemini model/API account that supports the selected tools; OpenAI web search requires an eligible Responses API model and separately billed API access.
+
+The plugin directory also lists planned integrations. Full read/write access requires provider-specific OAuth/API authorization and implementation. Gmail, Drive, Calendar, file upload/analysis, browser automation and scheduled tasks are not yet fully connected. GitHub repository operations available in chat depend on the configured server-side token and its permissions. Do not treat a planned connector as active. Future write actions must use least-privilege scopes and explicit confirmation before consequential actions such as sending, publishing or deleting.
 
 ## Limits
 Gemini API availability, model access, output limits, rate limits and free quotas depend on Google's account, region and model policies. Some usage may incur charges. The current website generator creates a single self-contained HTML file, not a complete multi-file framework project. The current PDF generator produces text-based PDFs; advanced layouts, embedded images and complex tables need further development.
