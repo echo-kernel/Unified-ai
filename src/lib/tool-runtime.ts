@@ -120,7 +120,7 @@ export async function executeTool(call: ToolCall): Promise<Record<string, unknow
   }
   if (call.name === "github_list_files") {
     const path = typeof args.path === "string" ? args.path.trim() : "";
-    if (path && !githubPath.test(path)) throw new Error("Invalid repository path.");
+    if (path && !isSafeGithubPath(path)) throw new Error("Invalid repository path.");
     const branch = typeof args.branch === "string" && args.branch.trim() ? "?ref=" + encodeURIComponent(args.branch.trim()) : "";
     const suffix = "/contents" + (path ? "/" + path.split("/").map(encodeURIComponent).join("/") : "") + branch;
     const { data } = await githubRequest(args.owner, args.repo, suffix);
@@ -128,7 +128,7 @@ export async function executeTool(call: ToolCall): Promise<Record<string, unknow
   }
   if (call.name === "github_read_file") {
     const path = requiredString(args, "path");
-    if (!githubPath.test(path)) throw new Error("Invalid repository file path.");
+    if (!isSafeGithubPath(path)) throw new Error("Invalid repository file path.");
     const branch = typeof args.branch === "string" && args.branch.trim() ? "?ref=" + encodeURIComponent(args.branch.trim()) : "";
     const { data } = await githubRequest(args.owner, args.repo, "/contents/" + path.split("/").map(encodeURIComponent).join("/") + branch);
     if (data.type !== "file" || typeof data.content !== "string") throw new Error("The requested path is not a text file.");
@@ -137,7 +137,7 @@ export async function executeTool(call: ToolCall): Promise<Record<string, unknow
   }
   if (call.name === "github_write_file") {
     const path = requiredString(args, "path"), content = requiredString(args, "content"), message = requiredString(args, "message");
-    if (!githubPath.test(path) || content.length > 900000) throw new Error("Invalid file path or content exceeds 900 KB.");
+    if (!isSafeGithubPath(path) || content.length > 900000) throw new Error("Invalid file path or content exceeds 900 KB.");
     const branch = typeof args.branch === "string" && args.branch.trim() ? args.branch.trim() : "";
     const query = branch ? "?ref=" + encodeURIComponent(branch) : "";
     let sha: string | undefined;
@@ -169,7 +169,7 @@ export async function executeTool(call: ToolCall): Promise<Record<string, unknow
   }
   if (call.name === "github_delete_file") {
     const path = requiredString(args, "path"), message = requiredString(args, "message");
-    if (!githubPath.test(path)) throw new Error("Invalid repository file path.");
+    if (!isSafeGithubPath(path)) throw new Error("Invalid repository file path.");
     const branch = typeof args.branch === "string" && args.branch.trim() ? args.branch.trim() : "";
     const query = branch ? "?ref=" + encodeURIComponent(branch) : "";
     const existing = await githubRequest(args.owner, args.repo, "/contents/" + path.split("/").map(encodeURIComponent).join("/") + query);
