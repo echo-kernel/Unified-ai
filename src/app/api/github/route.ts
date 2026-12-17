@@ -22,7 +22,11 @@ export async function GET(req: Request) {
     const repoData = await repoRes.json();
     if (!repoRes.ok) return NextResponse.json({ error: repoData.message || "GitHub repository lookup failed." }, { status: repoRes.status });
     const readmeData = readmeRes.ok ? await readmeRes.json() : null;
-    const issues = issuesRes.ok ? await issuesRes.json() : [];\n    const branches = branchesRes.ok ? await branchesRes.json() : [];\n    const pulls = pullsRes.ok ? await pullsRes.json() : [];\n    const commits = commitsRes.ok ? await commitsRes.json() : [];\n    const contents = contentsRes.ok ? await contentsRes.json() : [];
+    const issues = issuesRes.ok ? await issuesRes.json() : [];
+    const branches = branchesRes.ok ? await branchesRes.json() : [];
+    const pulls = pullsRes.ok ? await pullsRes.json() : [];
+    const commits = commitsRes.ok ? await commitsRes.json() : [];
+    const contents = contentsRes.ok ? await contentsRes.json() : [];
     const readme = readmeData?.content ? Buffer.from(readmeData.content, "base64").toString("utf8").slice(0, 12000) : "";
     return NextResponse.json({
       repository: { full_name: repoData.full_name, description: repoData.description, html_url: repoData.html_url, private: repoData.private, stars: repoData.stargazers_count, forks: repoData.forks_count, language: repoData.language, default_branch: repoData.default_branch },
