@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Unified AI",
@@ -9,6 +10,13 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#0b0d12",
     theme_color: "#0b0d12",
     orientation: "any",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }]
+    icons: [
+      {
+        src: "/icon.svg",
+        sizes: "any",
+        type: "image/svg+xml",
+        purpose: "any"
+      }
+    ]
   };
 }
