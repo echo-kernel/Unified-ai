@@ -111,3 +111,33 @@
  .pageContent{padding:24px 16px 34px}
 }
 @media(min-width:751px){.sidebar{position:relative;transform:none}.drawerScrim{display:none}}
+
+
+/* Mobile-first control layout fixes */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.topLeft,.topActions{display:flex;align-items:center;gap:8px;min-width:0}
+.topLeft{flex:1 1 auto}.topActions{flex:0 0 auto}
+.modelPicker{max-width:min(54vw,260px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.composerWrap{position:relative;z-index:2}
+.composer{position:relative;z-index:2;min-width:0}
+.composerTools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.composerLeft,.composerRight{display:flex;align-items:center;gap:7px;min-width:0;flex:0 0 auto}
+.composerIcon,.sendButton{flex:0 0 36px;min-width:36px}
+.composerTextTool{white-space:nowrap}
+.toolsPopover{z-index:60;max-width:calc(100vw - 36px)}
+.homeSuggestions{width:100%;max-width:620px}
+.homeSuggestions button{max-width:100%;min-width:0;white-space:normal}
+.messageBody{overflow-wrap:anywhere;min-width:0}
+.artifactPreview{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:420px){
+ .topbar{padding-left:8px;padding-right:8px;gap:4px}
+ .topLeft,.topActions{gap:3px}
+ .iconButton{width:34px;height:34px;flex:0 0 34px}
+ .modelPicker{font-size:13px;padding:7px 5px;max-width:45vw}
+ .composer{padding:10px 10px 8px}
+ .composerTools{gap:5px}
+ .composerTextTool{padding:7px 6px;font-size:11px}
+ .composerIcon,.sendButton{width:34px;height:34px;flex-basis:34px;min-width:34px}
+ .homeSuggestions{gap:6px}
+ .homeSuggestions button{font-size:10px;padding:8px 10px}
+}
