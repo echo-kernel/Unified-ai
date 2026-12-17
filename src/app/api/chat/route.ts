@@ -89,7 +89,12 @@ export async function POST(req: Request) {
     let data = await response.json();
     if (!response.ok) return NextResponse.json({ error: data.error?.message || "OpenAI request failed." }, { status: response.status });
     const toolsUsed: string[] = [];
+    const recordOpenAITools = (output: any[] = []) => {
+      if (output.some((item: any) => item?.type === "web_search_call") && !toolsUsed.includes("Web search")) toolsUsed.push("Web search");
+    };
+    recordOpenAITools(data.output);
     for (let round = 0; round < 6; round++) {
+      recordOpenAITools(data.output);
       const calls = Array.isArray(data.output) ? data.output.filter((item: any) => item.type === "function_call") : [];
       if (!calls.length) return NextResponse.json({ reply: data.output_text || "No text response.", toolsUsed });
       const outputs = [];
