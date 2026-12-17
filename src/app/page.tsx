@@ -14,6 +14,8 @@ function normalizeMathDelimiters(value: string) {
     .replace(/\\\[([\s\S]*?)\\\]/g, (_match, formula) => "$$" + formula + "$$")
     .replace(/\\\(([\s\S]*?)\\\)/g, (_match, formula) => "$" + formula + "$");
 }
+type Section = "chat" | "explore" | "gems" | "library" | "plugins" | "activity" | "settings" | "image" | "canvas";
+
 const nav: { id: Section; label: string; icon: string }[] = [
   { id: "chat", label: "Chat", icon: "◫" },
   { id: "explore", label: "Explore", icon: "✧" },
