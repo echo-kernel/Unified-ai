@@ -206,8 +206,8 @@ export default function Home() {
 
     <section className="workspace">
       <header className="topbar">
-        <div className="topLeft"><button className="iconButton menuButton" aria-label="Open menu" onClick={()=>setSidebarOpen(true)}>☰</button><button className="modelPicker" onClick={()=>setProvider(provider==="gemini"?"openai":"gemini")}><span>{provider==="gemini"?"Gemini":"OpenAI"}</span><span className="modelChevron">⌄</span></button></div>
-        <div className="topActions"><button className="iconButton" title="Temporary chat (not saved separately)" onClick={newChat}>▱</button><span className="topPlan">Unified AI</span></div>
+        <div className="topLeft"><button className="iconButton menuButton" aria-label="Open menu" onClick={()=>setSidebarOpen(true)}>☰</button><select className="modelPicker" aria-label="Choose AI engine" value={provider} onChange={e=>setProvider(e.target.value)}><option value="gemini">Gemini</option><option value="openai">OpenAI</option></select></div>
+        <div className="topActions"><button className="iconButton" title="New chat" onClick={newChat}>✎</button><span className="topPlan">Unified AI</span></div>
       </header>
 
       {section==="chat" && <div className="chatView">
