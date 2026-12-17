@@ -31,7 +31,11 @@ export async function GET(req: Request) {
     return NextResponse.json({
       repository: { full_name: repoData.full_name, description: repoData.description, html_url: repoData.html_url, private: repoData.private, stars: repoData.stargazers_count, forks: repoData.forks_count, language: repoData.language, default_branch: repoData.default_branch },
       readme,
-      issues: Array.isArray(issues) ? issues.filter((x:any)=>!x.pull_request).map((x:any)=>({number:x.number,title:x.title,state:x.state,url:x.html_url})).slice(0,5) : [],\n      branches: Array.isArray(branches) ? branches.map((x:any)=>({name:x.name,sha:x.commit?.sha})).slice(0,20) : [],\n      pull_requests: Array.isArray(pulls) ? pulls.map((x:any)=>({number:x.number,title:x.title,state:x.state,url:x.html_url,head:x.head?.ref,base:x.base?.ref})).slice(0,10) : [],\n      commits: Array.isArray(commits) ? commits.map((x:any)=>({sha:x.sha,message:x.commit?.message,author:x.commit?.author?.name,url:x.html_url})).slice(0,10) : [],\n      files: Array.isArray(contents) ? contents.map((x:any)=>({name:x.name,path:x.path,type:x.type,url:x.html_url})).slice(0,100) : []
+      issues: Array.isArray(issues) ? issues.filter((x:any)=>!x.pull_request).map((x:any)=>({number:x.number,title:x.title,state:x.state,url:x.html_url})).slice(0,5) : [],
+      branches: Array.isArray(branches) ? branches.map((x:any)=>({name:x.name,sha:x.commit?.sha})).slice(0,20) : [],
+      pull_requests: Array.isArray(pulls) ? pulls.map((x:any)=>({number:x.number,title:x.title,state:x.state,url:x.html_url,head:x.head?.ref,base:x.base?.ref})).slice(0,10) : [],
+      commits: Array.isArray(commits) ? commits.map((x:any)=>({sha:x.sha,message:x.commit?.message,author:x.commit?.author?.name,url:x.html_url})).slice(0,10) : [],
+      files: Array.isArray(contents) ? contents.map((x:any)=>({name:x.name,path:x.path,type:x.type,url:x.html_url})).slice(0,100) : []
     });
   } catch { return NextResponse.json({ error: "Could not reach GitHub. Try again." }, { status: 502 }); }
 }
