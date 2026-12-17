@@ -196,7 +196,7 @@ export default function Home() {
 
   return <main className="appShell">
     {sidebarOpen && <button className="drawerScrim" aria-label="Close navigation" onClick={()=>setSidebarOpen(false)} />}
-    <aside className={sidebarOpen?"sidebar sidebarOpen":"sidebar"}>
+    <aside id="unified-ai-navigation" className={sidebarOpen?"sidebar sidebarOpen":"sidebar"} aria-hidden={!sidebarOpen && typeof window !== "undefined" && window.innerWidth <= 750}>
       <div className="drawerTop"><button className="drawerBrand" onClick={()=>{setSection("chat");setSidebarOpen(false);}}><span className="brandMark">✳</span> Unified AI</button><button className="iconButton drawerClose" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}>×</button></div>
       <button className="newChat" onClick={newChat}><span>＋</span> New chat</button>
       <button className="drawerSearch" onClick={()=>{setSection("activity");setSidebarOpen(false);}}>⌕ <span>Search chats</span></button>
@@ -208,7 +208,7 @@ export default function Home() {
 
     <section className="workspace">
       <header className="topbar">
-        <div className="topLeft"><button className="iconButton menuButton" aria-label="Open menu" onClick={()=>setSidebarOpen(true)}>☰</button><select className="modelPicker" aria-label="Choose AI engine" value={provider} onChange={e=>setProvider(e.target.value)}><option value="gemini">Gemini</option><option value="openai">OpenAI</option></select></div>
+        <div className="topLeft"><button className="iconButton menuButton" type="button" aria-label={sidebarOpen?"Close menu":"Open menu"} aria-expanded={sidebarOpen} aria-controls="unified-ai-navigation" onClick={()=>setSidebarOpen(v=>!v)}>☰</button><select className="modelPicker" aria-label="Choose AI engine" value={provider} onChange={e=>setProvider(e.target.value)}><option value="gemini">Gemini</option><option value="openai">OpenAI</option></select></div>
         <div className="topActions"><button className="iconButton" title="New chat" onClick={newChat}>✎</button><span className="topPlan">Unified AI</span></div>
       </header>
 
