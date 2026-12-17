@@ -11,20 +11,9 @@ type Message = { role: "user" | "assistant"; content: string; artifact?: { kind:
 
 function normalizeMathDelimiters(value: string) {
   return value
-    .replace(/\\\\\[([\\s\\S]*?)\\\\\]/g, (_match, formula) => `$${formula}$`)
-    .replace(/\\\\\(([\\s\\S]*?)\\\\\)/g, (_match, formula) => `${formula}"use client";
-import { useEffect, useMemo, useState } from "react";
-import { jsPDF } from "jspdf";
-import { plugins } from "@/lib/plugins";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-
-);
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_match, formula) => "$$" + formula + "$$")
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_match, formula) => "$" + formula + "$");
 }
-type Section = "chat" | "explore" | "gems" | "library" | "plugins" | "activity" | "settings" | "image" | "canvas";
-
 const nav: { id: Section; label: string; icon: string }[] = [
   { id: "chat", label: "Chat", icon: "◫" },
   { id: "explore", label: "Explore", icon: "✧" },
