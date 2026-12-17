@@ -4,3 +4,110 @@
 .errorText{color:#ff9c9c!important;font-size:11px;margin-top:10px}.generatedImage{margin-top:20px;max-width:760px}.generatedImage img{display:block;width:100%;height:auto;border:1px solid #34394b;border-radius:14px}.generatedImage a,.githubResult a{color:#b7afff;font-size:12px}.canvasToolbar{display:flex;align-items:center;gap:9px;border:1px solid #292e3d;border-bottom:0;border-radius:12px 12px 0 0;background:#151925;padding:10px 13px}.canvasToolbar span{margin-right:auto;color:#9ca5b7;font-size:11px}.canvasToolbar .secondaryButton{margin:0}.canvasEditor{display:block;width:100%;min-height:55vh;resize:vertical;background:#10141d;color:#e7eaf2;border:1px solid #292e3d;border-radius:0 0 12px 12px;padding:20px;font:13px/1.8 ui-monospace,SFMono-Regular,monospace;outline:none}.githubExplorer{max-width:none;margin-bottom:20px}.githubExplorer>p{font-size:11px;color:#929bad}.githubInputs{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;align-items:center}.githubInputs input{min-width:0;background:#0d1119;border:1px solid #34394b;border-radius:9px;color:#edf0f6;padding:11px;font-size:12px}.githubInputs .primaryButton{margin:0;white-space:nowrap}.githubResult{margin-top:18px;border-top:1px solid #303548;padding-top:12px}.githubResult h3{margin-bottom:5px}.githubResult h4{font-size:11px;color:#b9b1ff;margin:16px 0 7px}.githubResult p{font-size:11px;color:#aab1c0}.githubResult pre{max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0e15;border:1px solid #292e3d;border-radius:9px;padding:12px;color:#c6ccda;font-size:10px;line-height:1.6}@media(max-width:650px){.githubInputs{grid-template-columns:1fr}.canvasToolbar{flex-wrap:wrap}.canvasToolbar span{width:100%}.canvasEditor{min-height:50vh}}
 
 .authShell{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0%,rgba(112,101,220,.18),transparent 50%),#0b0d12}.authCard{width:min(420px,100%);border:1px solid #303548;background:#141925;border-radius:18px;padding:30px;box-shadow:0 24px 80px #0005}.authCard .brandMark{font-size:32px;margin-bottom:18px}.authCard h1{font:600 27px 'Space Grotesk',sans-serif;margin:9px 0}.authCard>p{font-size:12px;color:#9aa3b5;line-height:1.7}.authCard label{display:block;font-size:11px;color:#b5bdcc;margin:15px 0 6px}.authCard input{width:100%;background:#0d1119;border:1px solid #34394b;border-radius:9px;color:#edf0f6;padding:12px;font-size:13px}.authSubmit{width:100%;margin-top:20px;padding:12px}.authSwitch{display:block;margin:16px auto 10px;border:0;background:none;color:#b7afff;font-size:11px}.authCard small{display:block;color:#737d90;font-size:10px;line-height:1.6;text-align:center;margin-top:14px}.authMessage{color:#8fe0b7!important}.historyList{display:grid;gap:9px;max-width:760px}.historyItem{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #292e3d;border-radius:11px;background:#131721;color:#e9ebf4;text-align:left}.historyItem span{color:#a9a1ff}.historyItem b{font-size:12px;flex:1}.historyItem small{color:#828b9d;font-size:10px}@media(max-width:650px){.authCard{padding:24px}}
+
+
+/* Gemini-inspired responsive interface refresh */
+:root{color-scheme:dark}
+.appShell{background:#101116;color:#e8e9ef;min-height:100dvh;overflow:hidden}
+.sidebar{width:272px;background:#17181d;border:0;border-right:1px solid #292a31;padding:18px 14px;z-index:30}
+.drawerTop{display:flex;align-items:center;justify-content:space-between;margin:0 4px 26px}
+.drawerBrand{display:flex;align-items:center;gap:10px;border:0;background:none;color:#f2f2f7;font-size:17px;font-weight:600}
+.drawerBrand .brandMark{font-size:25px;background:linear-gradient(135deg,#8ab4f8,#c58af9,#f3a6d8);background-clip:text;-webkit-background-clip:text;color:transparent}
+.iconButton{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#c8c9d1;font-size:19px;display:grid;place-items:center}
+.iconButton:hover,.drawerSearch:hover,.drawerSettings:hover{background:#282a31}
+.drawerClose{display:none}
+.newChat{background:#25272e;border:0;border-radius:22px;color:#e5e6ed;padding:12px 17px;font-size:13px;width:max-content;min-width:132px}
+.newChat span{font-size:18px}
+.drawerSearch{display:flex;align-items:center;gap:15px;width:100%;border:0;background:transparent;color:#c7c8d0;padding:14px 15px;border-radius:24px;text-align:left;margin-top:13px;font-size:17px}
+.drawerSearch span{font-size:13px}
+.navCaption{color:#9b9da7;font-size:11px;letter-spacing:.3px;margin:24px 13px 9px}
+.sideNav{gap:3px}
+.navItem{border-radius:24px;padding:11px 15px;color:#c4c5cd;font-size:13px;gap:14px}
+.navItem:hover,.navItem.active{background:#30323a;color:#f2f2f7;box-shadow:none}
+.navIcon{color:#c1c3cd;width:18px}
+.drawerRecent{min-height:0;overflow:auto}
+.drawerRecent button{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:none;border:0;color:#b8bac3;padding:9px 14px;border-radius:18px;font-size:12px}
+.drawerRecent button:hover{background:#25272e}
+.sidebarBottom{border:0;padding:10px 5px 0}
+.drawerSettings{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;color:#c7c8d0;border-radius:20px;padding:12px 13px;text-align:left;font-size:17px}
+.drawerSettings span{font-size:13px}
+.drawerAccount{display:flex;align-items:center;gap:10px;padding:15px 10px 5px;border-top:1px solid #2a2b32;margin-top:8px}
+.drawerAccount b,.drawerAccount small{display:block;font-size:12px;color:#e5e6ed}
+.drawerAccount small{font-size:10px;color:#92949e;margin-top:3px}
+.workspace{background:#101116}
+.topbar{height:64px;border:0;padding:0 25px;background:#101116}
+.topLeft,.topActions{display:flex;align-items:center;gap:13px}
+.modelPicker{display:flex;align-items:center;gap:10px;background:transparent;border:0;color:#e8e9ef;font-size:17px;font-weight:600;padding:9px 10px;border-radius:12px}
+.modelPicker:hover{background:#22242b}
+.modelChevron{color:#aeb0ba;font-size:18px}
+.topPlan{font-size:11px;color:#a4a6af;border:1px solid #34353d;padding:6px 10px;border-radius:20px}
+.profileDot{background:#39465b;color:#e4e9f5}
+.chatView{position:relative;background:radial-gradient(ellipse 70% 35% at 50% 0%,rgba(100,135,215,.13),transparent 72%),#101116}
+.chatMessages{width:min(850px,100%);padding:30px 30px 25px}
+.welcomeBlock{min-height:52vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:4vh 0 24px}
+.welcomeGem{font-size:48px;line-height:1;margin-bottom:25px;background:linear-gradient(130deg,#6da8ff 8%,#b78aff 48%,#f19acb 78%,#f7c58b);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 22px #88aaff45)}
+.welcomeBlock h1{font-size:clamp(30px,5vw,44px);font-weight:500;letter-spacing:-1.5px;margin:0;color:#e8e9ef}
+.welcomeBlock h2{font-size:clamp(25px,4vw,38px);font-weight:500;letter-spacing:-1.2px;margin:4px 0 13px;background:linear-gradient(90deg,#8ab4f8,#c9a0f7,#e7a6cf);background-clip:text;-webkit-background-clip:text;color:transparent}
+.welcomeBlock>p{font-size:14px;color:#a4a6af}
+.homeSuggestions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:32px}
+.homeSuggestions button{display:flex;align-items:center;gap:9px;border:1px solid #383a43;background:#1b1d24;color:#d8d9e0;border-radius:22px;padding:10px 15px;font-size:12px}
+.homeSuggestions button:hover{background:#282b34;border-color:#555965}
+.homeSuggestions button span{font-size:16px;color:#a9bff5}
+.messageRow{gap:14px;margin-bottom:28px;max-width:100%;align-items:flex-start}
+.messageAvatar{width:28px;height:28px;border-radius:50%;background:transparent;color:#a8bdf2;font-size:19px}
+.messageRow.user{justify-content:flex-end}
+.messageRow.user .messageAvatar{display:none}
+.messageRow.user .messageBody{max-width:min(78%,620px);background:#292b33;border-radius:22px;padding:12px 17px}
+.messageRow.user .messageBody>b{display:none}
+.messageBody>b{font-size:13px;color:#e6e7ec}
+.messageBody p{font-size:14px;line-height:1.75;color:#e0e1e7}
+.messageRow.assistant .messageBody{flex:1;min-width:0}
+.messageRow.assistant .messageBody>b{display:none}
+.messageRow.assistant .messageAvatar{background:linear-gradient(135deg,#8ab4f8,#c79af6);background-clip:text;-webkit-background-clip:text;color:transparent}
+.typing{padding-left:42px}
+.composerWrap{width:min(850px,calc(100% - 48px));margin:0 auto 22px;position:relative}
+.composer{background:#1d1f26;border:1px solid #3b3d46;border-radius:28px;padding:14px 17px 11px;box-shadow:0 10px 36px #0002}
+.composer:focus-within{border-color:#626875}
+.composer textarea{font-size:15px;min-height:38px;max-height:180px;padding:4px 2px;color:#f0f0f5}
+.composer textarea::placeholder{color:#a5a7b0}
+.composerTools{margin-top:7px;color:#a0a2ab;font-size:11px}
+.composerLeft,.composerRight{display:flex;align-items:center;gap:9px;position:relative}
+.composerIcon{width:36px;height:36px;border:0;border-radius:50%;background:#2b2d35;color:#e0e1e7;font-size:22px;display:grid;place-items:center}
+.composerTextTool{border:0;background:transparent;color:#c6c7cf;font-size:12px;padding:8px 10px;border-radius:18px}
+.composerTextTool:hover{background:#2b2d35}
+.micIcon{font-size:18px}
+.sendButton{width:38px;height:38px;border:0;border-radius:50%;background:#dce4f8;color:#18202e;font-size:21px;display:grid;place-items:center}
+.sendButton:disabled{opacity:.35}
+.toolsPopover{position:absolute;bottom:48px;left:0;width:220px;padding:12px;background:#292b33;border:1px solid #444650;border-radius:18px;box-shadow:0 14px 38px #0008;z-index:20}
+.toolsPopover b{display:block;font-size:12px;color:#c6c8d2;padding:5px 9px 8px}
+.toolsPopover button{display:block;width:100%;border:0;background:transparent;color:#e5e6ec;text-align:left;padding:10px;border-radius:10px;font-size:12px}
+.toolsPopover button:hover{background:#3a3c46}
+.composerWrap>small{font-size:10px;color:#92949e;margin-top:9px}
+.drawerScrim{display:none}
+.artifactPreview{white-space:pre-wrap;max-height:440px;overflow:auto;background:#1b1d24;border:1px solid #383a43;border-radius:15px;padding:16px;color:#e2e3e9;font-size:12px;line-height:1.7}
+@media(max-width:750px){
+ .appShell{min-height:100dvh;padding-bottom:0}
+ .sidebar{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);height:100dvh;transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 50px #0006;padding:18px 15px}
+ .sidebar.sidebarOpen{transform:translateX(0)}
+ .drawerClose{display:grid}
+ .drawerScrim{display:block;position:fixed;inset:0;background:#0008;border:0;z-index:25}
+ .topbar{height:58px;padding:0 12px}
+ .modelPicker{font-size:15px}
+ .topPlan{display:none}
+ .chatMessages{padding:12px 17px 18px}
+ .welcomeBlock{min-height:58vh;padding:4vh 0 20px}
+ .welcomeGem{font-size:43px;margin-bottom:22px}
+ .welcomeBlock h1{font-size:31px}
+ .welcomeBlock h2{font-size:27px}
+ .welcomeBlock>p{font-size:13px}
+ .homeSuggestions{gap:8px;margin-top:26px}
+ .homeSuggestions button{padding:9px 12px;font-size:11px}
+ .composerWrap{width:calc(100% - 20px);margin-bottom:12px}
+ .composer{border-radius:25px;padding:12px 13px 9px}
+ .composer textarea{font-size:14px;min-height:40px}
+ .composerTextTool{font-size:11px}
+ .messageRow.user .messageBody{max-width:88%}
+ .messageBody p{font-size:14px}
+ .pageContent{padding:24px 16px 34px}
+}
+@media(min-width:751px){.sidebar{position:relative;transform:none}.drawerScrim{display:none}}
