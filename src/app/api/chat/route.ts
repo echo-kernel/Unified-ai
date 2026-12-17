@@ -16,6 +16,16 @@ export async function POST(req: Request) {
     if (!message) return NextResponse.json({ error: "Message is required." }, { status: 400 });
     if (message.length > 12000) return NextResponse.json({ error: "Message is too long." }, { status: 413 });
 
+    const conversation = Array.isArray(body.messages)
+      ? body.messages
+          .filter((item: any) => (item?.role === "user" || item?.role === "assistant") && typeof item?.content === "string")
+          .slice(-20)
+          .map((item: any) => ({ role: item.role as "user" | "assistant", content: item.content.slice(0, 6000) }))
+      : [];
+    const transcript = conversation.length
+      ? conversation.map((item: { role: string; content: string }) => (item.role === "user" ? "User: " : "Assistant: ") + item.content).join("\\n\\n")
+      : "User: " + message;
+
     if (provider === "gemini") {
       const key = requireServerSecret(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
       const ai = new GoogleGenAI({ apiKey: key });
@@ -63,7 +73,7 @@ export async function POST(req: Request) {
     let response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4.1-mini", instructions: assistantInstructions, input: message, tools })
+      body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4.1-mini", instructions: assistantInstructions, input: transcript, tools })
     });
     let data = await response.json();
     if (!response.ok) return NextResponse.json({ error: data.error?.message || "OpenAI request failed." }, { status: response.status });
