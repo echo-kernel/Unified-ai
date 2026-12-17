@@ -1,8 +1,28 @@
 export type ToolCall = { name: string; args?: Record<string, unknown> };
 
 export const geminiToolDeclarations = [
-  { name: "calculator", description: "Safely evaluate a basic arithmetic expression. Supports +, -, *, /, parentheses, decimals and exponentiation.", parameters: { type: "OBJECT", properties: { expression: { type: "STRING", description: "Arithmetic expression, e.g. (12+8)*3" } }, required: ["expression"] } },
-  { name: "get_current_time", description: "Get the current server date and time in ISO format.", parameters: { type: "OBJECT", properties: {} } }
+  {
+    name: "calculator",
+    description: "Safely evaluate a basic arithmetic expression. Supports +, -, *, /, parentheses, decimals and exponentiation.",
+    parameters: {
+      type: "object",
+      properties: {
+        expression: {
+          type: "string",
+          description: "Arithmetic expression, e.g. (12+8)*3"
+        }
+      },
+      required: ["expression"]
+    }
+  },
+  {
+    name: "get_current_time",
+    description: "Get the current server date and time in ISO format.",
+    parameters: {
+      type: "object",
+      properties: {}
+    }
+  }
 ];
 
 function calculate(expression: string): number {
