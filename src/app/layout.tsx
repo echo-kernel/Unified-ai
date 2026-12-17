@@ -1,4 +1,5 @@
 import "./globals.css";
+import "katex/dist/katex.min.css";
 import type { Metadata } from "next";
 import { ServiceWorkerRegistration } from "./ServiceWorkerRegistration";
 export const metadata: Metadata = {
