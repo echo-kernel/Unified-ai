@@ -3,15 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
 import { plugins } from "@/lib/plugins";
 
-type Message = { role: "user" | "assistant"; content: string };
-type Section = "chat" | "explore" | "gems" | "library" | "plugins" | "activity" | "settings" | "image" | "canvas" | "create";
+type Message = { role: "user" | "assistant"; content: string; artifact?: { kind: "document" | "website"; content: string } };
+type Section = "chat" | "explore" | "gems" | "library" | "plugins" | "activity" | "settings" | "image" | "canvas";
 
 const nav: { id: Section; label: string; icon: string }[] = [
   { id: "chat", label: "Chat", icon: "◫" },
   { id: "explore", label: "Explore", icon: "✧" },
   { id: "gems", label: "Gems", icon: "◇" },
   { id: "image", label: "Image studio", icon: "▧" },
-  { id: "create", label: "Create files", icon: "✧" },
   { id: "canvas", label: "Canvas", icon: "▱" },
   { id: "library", label: "Library", icon: "▤" },
   { id: "plugins", label: "Plugins", icon: "⌘" },
@@ -42,11 +41,6 @@ export default function Home() {
   const [gemInstruction, setGemInstruction] = useState("");
   const [gems, setGems] = useState<{name:string; instruction:string}[]>([]);
   const [imagePrompt,setImagePrompt]=useState(""); const [generatedImage,setGeneratedImage]=useState(""); const [imageBusy,setImageBusy]=useState(false); const [imageError,setImageError]=useState("");
-  const [artifactKind,setArtifactKind]=useState<"document"|"website">("document");
-  const [artifactPrompt,setArtifactPrompt]=useState("");
-  const [artifactContent,setArtifactContent]=useState("");
-  const [artifactBusy,setArtifactBusy]=useState(false);
-  const [artifactError,setArtifactError]=useState("");
   const [canvasText,setCanvasText]=useState("# Untitled\n\nStart writing, planning, or drafting here.");
   const [ghOwner,setGhOwner]=useState("echo-kernel"); const [ghRepo,setGhRepo]=useState("Unified-ai"); const [ghData,setGhData]=useState<any>(null); const [ghBusy,setGhBusy]=useState(false); const [ghError,setGhError]=useState(""); const [ghAction,setGhAction]=useState("create_issue"); const [ghTitle,setGhTitle]=useState(""); const [ghBody,setGhBody]=useState(""); const [ghPath,setGhPath]=useState(""); const [ghContent,setGhContent]=useState(""); const [ghCommit,setGhCommit]=useState("Update via Unified AI"); const [ghConfirm,setGhConfirm]=useState(false); const [ghWriteBusy,setGhWriteBusy]=useState(false); const [ghNumber,setGhNumber]=useState("1"); const [ghBranch,setGhBranch]=useState("feature/unified-ai"); const [ghBase,setGhBase]=useState("main"); const [ghWriteResult,setGhWriteResult]=useState("");
   const [messages, setMessages] = useState<Message[]>([
@@ -133,17 +127,37 @@ export default function Home() {
     setInput("");
     setBusy(true);
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, provider })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "The AI request failed.");
-      const answer = typeof data.reply === "string" ? data.reply : "No text response was returned.";
-      const completed: Message[] = [...nextMessages, { role: "assistant", content: answer }];
-      setMessages(completed);
-      saveConversation(completed);
+      const pdfIntent = /\\b(pdf|pdf file|pdf document)\\b/i.test(text) && /\\b(create|make|generate|export|prepare|produce|turn into|convert)\\b/i.test(text);
+      const websiteIntent = /\\b(website|web site|html site|html website)\\b/i.test(text) && /\\b(create|make|generate|build|develop|design|code|produce)\\b/i.test(text);
+      if (pdfIntent || websiteIntent) {
+        const kind = websiteIntent ? "website" : "document";
+        const response = await fetch("/api/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind, prompt: text })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Creation failed.");
+        const artifact = { kind, content: data.content || "" } as const;
+        const answer = kind === "website"
+          ? "Your HTML website is ready. Preview it below and download the standalone HTML file."
+          : "Your PDF document is ready. Preview the content below and download the PDF.";
+        const completed: Message[] = [...nextMessages, { role: "assistant", content: answer, artifact }];
+        setMessages(completed);
+        saveConversation(completed);
+      } else {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, provider })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "The AI request failed.");
+        const answer = typeof data.reply === "string" ? data.reply : "No text response was returned.";
+        const completed: Message[] = [...nextMessages, { role: "assistant", content: answer }];
+        setMessages(completed);
+        saveConversation(completed);
+      }
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Unexpected request error.";
       const completed: Message[] = [...nextMessages, { role: "assistant", content: "I couldn't complete that request: " + reason }];
@@ -154,8 +168,15 @@ export default function Home() {
     }
   }
 
-  async function createArtifact(){if(!artifactPrompt.trim()||artifactBusy)return;setArtifactBusy(true);setArtifactError("");setArtifactContent("");try{const r=await fetch("/api/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:artifactKind,prompt:artifactPrompt})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Creation failed");setArtifactContent(d.content||"");}catch(e){setArtifactError(e instanceof Error?e.message:"Creation failed");}finally{setArtifactBusy(false);}}
-  function downloadWebsite(){if(!artifactContent)return;const url=URL.createObjectURL(new Blob([artifactContent],{type:"text/html;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="unified-ai-website.html";a.click();URL.revokeObjectURL(url);}
+  function downloadHtml(content: string) {
+    if (!content) return;
+    const url = URL.createObjectURL(new Blob([content], { type: "text/html;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "unified-ai-website.html";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
   async function generateImage(){ if(!imagePrompt.trim()||imageBusy)return; setImageBusy(true);setImageError("");setGeneratedImage("");try{const r=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:imagePrompt})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Image generation failed");setGeneratedImage(d.image);}catch(e){setImageError(e instanceof Error?e.message:"Image generation failed");}finally{setImageBusy(false);}}
   async function inspectGithub(){if(!ghOwner.trim()||!ghRepo.trim()||ghBusy)return;setGhBusy(true);setGhError("");setGhData(null);try{const r=await fetch("/api/github?owner="+encodeURIComponent(ghOwner)+"&repo="+encodeURIComponent(ghRepo));const d=await r.json();if(!r.ok)throw new Error(d.error||"GitHub request failed");setGhData(d);}catch(e){setGhError(e instanceof Error?e.message:"GitHub request failed");}finally{setGhBusy(false);}}
   async function runGithubWrite(){if(!ghConfirm||ghWriteBusy)return;setGhWriteBusy(true);setGhWriteResult("");try{const payload:any={owner:ghOwner,repo:ghRepo,action:ghAction,confirmed:true};if(["create_issue","create_pull_request"].includes(ghAction)){payload.title=ghTitle;payload.body=ghBody;}if(["put_file","delete_file"].includes(ghAction)){payload.path=ghPath;payload.message=ghCommit;if(ghAction==="put_file")payload.content=ghContent;}if(ghAction==="create_branch"){payload.branch=ghBranch;payload.base=ghBase;}if(ghAction==="create_pull_request"){payload.head=ghBranch;payload.base=ghBase;}if(["update_issue","comment_issue","merge_pull_request"].includes(ghAction))payload.number=Number(ghNumber);if(ghAction==="update_issue"){if(ghTitle.trim())payload.title=ghTitle;if(ghBody.trim())payload.body=ghBody;payload.state=ghBase==="open"||ghBase==="closed"?ghBase:undefined;}if(ghAction==="comment_issue")payload.comment=ghBody;if(ghAction==="merge_pull_request")payload.merge_method=ghBase;const r=await fetch("/api/github/write",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"GitHub write failed");setGhWriteResult(d.url?"Completed: "+d.url:"GitHub change committed successfully.");setGhConfirm(false);if(ghAction==="create_issue")setGhTitle("");}catch(e){setGhWriteResult(e instanceof Error?e.message:"GitHub write failed");}finally{setGhWriteBusy(false);}}
@@ -186,7 +207,7 @@ export default function Home() {
 
       {section==="chat" && <div className="chatView">
         <div className="chatMessages">{messages.length===1 && <div className="welcomeBlock"><div className="welcomeIcon">✳</div><div className="eyebrow">ONE PLACE FOR YOUR IDEAS</div><h1>What can I help you with?</h1><p>Ask, create, learn or explore. Your connected tools will be available alongside your AI.</p><div className="suggestionGrid">{["Explain a difficult concept","Help me research a topic","Write or improve something","Debug my code"].map((s,i)=><button key={s} className="suggestion" onClick={()=>setInput(s)}><span>{["✧","⌕","✎","</>"][i]}</span>{s}<b>↗</b></button>)}</div></div>}
-          {messages.map((m,i)=><div className={"messageRow "+m.role} key={i}><div className="messageAvatar">{m.role==="user"?"U":"✳"}</div><div className="messageBody"><b>{m.role==="user"?"You":"Unified AI"}</b><p>{m.content}</p>{m.role === "assistant" && <button className="secondaryButton pdfButton" onClick={() => downloadPdf(m.content, "Unified AI response")}>↓ Download PDF</button>}</div></div>)}
+          {messages.map((m,i)=><div className={"messageRow "+m.role} key={i}><div className="messageAvatar">{m.role==="user"?"U":"✳"}</div><div className="messageBody"><b>{m.role==="user"?"You":"Unified AI"}</b><p>{m.content}</p>{m.artifact&&m.artifact.kind==="document"&&<><pre className="artifactPreview">{m.artifact.content}</pre><button className="primaryButton" onClick={()=>downloadPdf(m.artifact!.content,"Unified AI generated document")}>↓ Download PDF</button></>}{m.artifact&&m.artifact.kind==="website"&&<><iframe title="Generated website preview" sandbox="allow-scripts" srcDoc={m.artifact.content} style={{width:"100%",height:"560px",border:"1px solid #777",borderRadius:"12px",background:"#fff"}}/><button className="primaryButton" onClick={()=>downloadHtml(m.artifact!.content)}>↓ Download HTML website</button></>}{m.role === "assistant" && !m.artifact && <button className="secondaryButton pdfButton" onClick={() => downloadPdf(m.content, "Unified AI response")}>↓ Download response as PDF</button>}</div></div>)}
           {busy && <div className="typing"><span/> <span/> <span/> Thinking…</div>}
         </div>
         <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI anything…" rows={2}/><div className="composerTools"><span>{saveStatus} · Gemini tools: calculator · current time</span><button onClick={()=>void send()} disabled={busy||!input.trim()}>{busy?"…":"↑"}</button></div></div><small>AI can make mistakes. Verify important information.</small></div>
@@ -210,8 +231,6 @@ export default function Home() {
 <label><input type="checkbox" checked={ghConfirm} onChange={e=>setGhConfirm(e.target.checked)}/> I reviewed this action and authorize Unified AI to modify GitHub.</label>
 <button className="primaryButton" disabled={!ghConfirm||ghWriteBusy||(["create_issue","create_pull_request"].includes(ghAction)&&!ghTitle.trim())||(["put_file","delete_file"].includes(ghAction)&&!ghPath.trim())||(["update_issue","comment_issue","merge_pull_request"].includes(ghAction)&&Number(ghNumber)<1)|| (ghAction==="put_file"&&!ghContent.trim()) || (ghAction==="comment_issue"&&!ghBody.trim())} onClick={()=>void runGithubWrite()}>{ghWriteBusy?"Applying…":({create_issue:"Create issue",update_issue:"Update issue",comment_issue:"Post comment",put_file:"Commit file",delete_file:"Delete file",create_branch:"Create branch",create_pull_request:"Open pull request",merge_pull_request:"Merge pull request"} as any)[ghAction]}</button>{ghWriteResult&&<p className="errorText">{ghWriteResult}</p>}{ghError&&<p className="errorText">{ghError}</p>}{ghData&&<div className="githubResult"><h3><a href={ghData.repository.html_url} target="_blank" rel="noreferrer">{ghData.repository.full_name} ↗</a></h3><p>{ghData.repository.description||"No description"}</p><p>★ {ghData.repository.stars} · Forks {ghData.repository.forks} · {ghData.repository.language||"Unknown language"} · {ghData.repository.private?"Private":"Public"}</p><h4>README</h4><pre>{ghData.readme||"No README available."}</pre><h4>Open issues</h4>{ghData.issues.length?ghData.issues.map((i:any)=><p key={i.number}><a href={i.url} target="_blank" rel="noreferrer">#{i.number} {i.title}</a></p>):<p>No open issues found.</p>}<h4>Open pull requests</h4>{ghData.pull_requests?.map((p:any)=><p key={p.number}><a href={p.url} target="_blank" rel="noreferrer">#{p.number} {p.title}</a> · {p.head} → {p.base}</p>)}<h4>Branches</h4>{ghData.branches?.map((b:any)=><p key={b.name}>{b.name}</p>)}<h4>Recent commits</h4>{ghData.commits?.map((c:any)=><p key={c.sha}><a href={c.url} target="_blank" rel="noreferrer">{c.sha.slice(0,7)} · {c.message}</a></p>)}<h4>Repository files (root)</h4>{ghData.files?.map((x:any)=><p key={x.path}>{x.type==="file"?"📄":"📁"} {x.path}</p>)}</div>}</div><div className="pluginToolbar"><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search integrations…"/><span>{plugins.filter(p=>p.status==="active").length} active · {plugins.filter(p=>p.status==="planned").length} planned</span></div><div className="pluginGrid">{filteredPlugins.map(p=><article className="pluginCard" key={p.id}><div className="pluginCardTop"><span className="pluginGlyph">{p.name==="GitHub"?"⌘":p.name==="Gmail"?"✉":p.name==="Google Drive"?"▤":"◇"}</span><span className={p.status==="active"?"state activeState":"state plannedState"}>{p.status==="active"?"Available":"Coming soon"}</span></div><h3>{p.name}</h3><p>{p.description}</p><div className="pluginCardBottom"><span>{p.risk==="read"?"Read access":p.risk==="write"?"Action access":"External workflow"}</span>{p.status==="active"?<b>Ready ✓</b>:<b className="mutedText">Not connected</b>}</div></article>)}</div><div className="notice"><b>Why can't I connect them yet?</b><span>Gmail, Drive, GitHub and other services need secure OAuth/API adapters. This directory does not pretend a planned integration is already connected.</span></div></div>}
 
-
-      {section==="create" && <div className="pageContent"><div className="pageHeading"><div className="eyebrow">AI CREATION STUDIO</div><h1>Create anything</h1><p>Generate complete documents as downloadable PDFs or build standalone HTML websites with a live preview.</p></div><div className="formCard"><h3>What would you like to create?</h3><div className="githubInputs"><button className={artifactKind==="document"?"primaryButton":"secondaryButton"} onClick={()=>{setArtifactKind("document");setArtifactContent("");}}>PDF document</button><button className={artifactKind==="website"?"primaryButton":"secondaryButton"} onClick={()=>{setArtifactKind("website");setArtifactContent("");}}>HTML website</button></div><label>Describe exactly what you need</label><textarea rows={6} value={artifactPrompt} onChange={e=>setArtifactPrompt(e.target.value)} placeholder={artifactKind==="document"?"Example: Create a detailed study guide on chemical bonding with explanations, examples, equations and practice questions…":"Example: Create a responsive portfolio website with home, about, projects, contact form UI and dark mode…"} /><button className="primaryButton" disabled={artifactBusy||!artifactPrompt.trim()} onClick={()=>void createArtifact()}>{artifactBusy?"Creating…":artifactKind==="document"?"✧ Generate PDF document":"✧ Build HTML website"}</button>{artifactError&&<p className="errorText">{artifactError}</p>}</div>{artifactContent&&<div className="formCard"><div className="pluginCardTop"><h3>{artifactKind==="document"?"Your document is ready":"Your website preview"}</h3><span className="state activeState">Generated</span></div>{artifactKind==="document"?<><pre className="artifactPreview">{artifactContent}</pre><button className="primaryButton" onClick={()=>downloadPdf(artifactContent,"Unified AI generated document")}>↓ Download PDF</button><button className="secondaryButton" onClick={()=>{setCanvasText(artifactContent);setSection("canvas");}}>Open in Canvas</button></>:<><iframe title="Generated website preview" sandbox="allow-scripts" srcDoc={artifactContent} style={{width:"100%",height:"560px",border:"1px solid #777",borderRadius:"12px",background:"#fff"}}/><button className="primaryButton" onClick={downloadWebsite}>↓ Download HTML website</button><button className="secondaryButton" onClick={()=>{setCanvasText(artifactContent);setSection("canvas");}}>Open HTML source in Canvas</button></>}</div>}</div>}
 
       {section==="image" && <div className="pageContent"><div className="pageHeading"><div className="eyebrow">GEMINI CREATIVE TOOLS</div><h1>Image studio</h1><p>Generate images from text prompts using Gemini's image-generation model. Usage and availability depend on your Google API quota.</p></div><div className="formCard"><h3>Describe your image</h3><textarea rows={4} value={imagePrompt} onChange={e=>setImagePrompt(e.target.value)} placeholder="A cinematic, realistic view of an ancient Indian hill fort at sunrise…"/><button className="primaryButton" disabled={imageBusy||!imagePrompt.trim()} onClick={()=>void generateImage()}>{imageBusy?"Generating…":"✧ Generate image"}</button>{imageError&&<p className="errorText">{imageError}</p>}</div>{generatedImage&&<div className="generatedImage"><img src={generatedImage} alt="Generated by Gemini"/><a href={generatedImage} download="unified-ai-image.png">Open / save image ↗</a></div>}</div>}
       {section==="canvas" && <div className="pageContent canvasPage"><div className="pageHeading"><div className="eyebrow">CREATION WORKSPACE</div><h1>Canvas</h1><p>A writing and planning workspace. Edit your content, then copy it or download it as a text file.</p></div><div className="canvasToolbar"><span>Untitled document</span><button className="secondaryButton" onClick={()=>saveWorkspaceData("canvas",canvasText)}>Save locally</button><button className="secondaryButton" onClick={()=>downloadPdf(canvasText, "Unified AI canvas")}>↓ Download PDF</button><button className="secondaryButton" onClick={()=>navigator.clipboard?.writeText(canvasText)}>Copy</button><button className="secondaryButton" onClick={()=>{const a=document.createElement("a");const url=URL.createObjectURL(new Blob([canvasText],{type:"text/markdown"}));a.href=url;a.download="unified-ai-canvas.md";a.click();URL.revokeObjectURL(url);}}>Download .md</button></div><textarea className="canvasEditor" value={canvasText} onChange={e=>setCanvasText(e.target.value)} spellCheck/></div>}
