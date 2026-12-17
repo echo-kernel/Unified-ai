@@ -48,6 +48,8 @@ export default function Home() {
   const [provider, setProvider] = useState("gemini");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busySince, setBusySince] = useState<number | null>(null);
+  const [busyElapsed, setBusyElapsed] = useState(0);
   const [filter, setFilter] = useState("");
   const [gemName, setGemName] = useState("");
   const [gemInstruction, setGemInstruction] = useState("");
@@ -75,6 +77,14 @@ export default function Home() {
     }
     setLocalReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!busy || busySince === null) { setBusyElapsed(0); return; }
+    const updateElapsed = () => setBusyElapsed(Math.max(0, Math.floor((Date.now() - busySince) / 1000)));
+    updateElapsed();
+    const timer = window.setInterval(updateElapsed, 1000);
+    return () => window.clearInterval(timer);
+  }, [busy, busySince]);
 
   useEffect(() => {
     if (!localReady) return;
@@ -138,6 +148,7 @@ export default function Home() {
     setMessages(nextMessages);
     setInput("");
     setBusy(true);
+    setBusySince(Date.now());
     try {
       const pdfSubject = /\b(pdf|pdf file|pdf document|question paper|worksheet|question set)\b/i.test(text);
       const pdfAction = /\b(create|make|generate|export|prepare|produce|turn into|convert|give me|send me|download|i need|i want|please|can you)\b/i.test(text);
@@ -179,6 +190,7 @@ export default function Home() {
       saveConversation(completed);
     } finally {
       setBusy(false);
+      setBusySince(null);
     }
   }
 
@@ -225,7 +237,7 @@ export default function Home() {
       {section==="chat" && <div className="chatView">
         <div className="chatMessages">{messages.length===1 && <div className="welcomeBlock"><div className="welcomeGem">✳</div><h1>Hi there,</h1><h2>What would you like to explore?</h2><p>Ask anything, or make something amazing.</p><div className="homeSuggestions">{[{icon:"✧",label:"Create an image",prompt:"Create an image of "},{icon:"▤",label:"Generate a PDF",prompt:"Generate a detailed PDF about "},{icon:"⌘",label:"Build a website",prompt:"Build a responsive HTML website for "},{icon:"◉",label:"Help me learn",prompt:"Teach me step by step: "}].map(x=><button key={x.label} onClick={()=>setInput(x.prompt)}><span>{x.icon}</span>{x.label}</button>)}</div></div>}
           {messages.map((m,i)=><div className={"messageRow "+m.role} key={i}><div className="messageAvatar">{m.role==="user"?"U":"✳"}</div><div className="messageBody"><b>{m.role==="user"?"You":"Unified AI"}</b><div className="messageText"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{normalizeMathDelimiters(m.content)}</ReactMarkdown></div>{m.artifact&&m.artifact.kind==="document"&&<><pre className="artifactPreview">{m.artifact.content}</pre><button className="primaryButton" onClick={()=>downloadPdf(m.artifact!.content,"Unified AI generated document")}>↓ Download PDF</button></>}{m.artifact&&m.artifact.kind==="website"&&<><iframe title="Generated website preview" sandbox="allow-scripts" srcDoc={m.artifact.content} style={{width:"100%",height:"560px",border:"1px solid #777",borderRadius:"12px",background:"#fff"}}/><button className="primaryButton" onClick={()=>downloadHtml(m.artifact!.content)}>↓ Download HTML website</button></>}{m.role === "assistant" && !m.artifact && <button className="secondaryButton pdfButton" onClick={() => downloadPdf(m.content, "Unified AI response")}>↓ Download response as PDF</button>}</div></div>)}
-          {busy && <div className="typing"><span/> <span/> <span/> Thinking…</div>}
+          {busy && <div className="workingStatus" role="status" aria-live="polite"><div className="workingTop"><span className="workingPulse"><i/><i/><i/></span><strong>{busyElapsed < 8 ? "Sending your message…" : busyElapsed < 25 ? "Waiting for the AI response…" : busyElapsed < 60 ? "Still waiting for a response…" : "This is taking longer than expected…"}</strong><span className="workingTimer">{busyElapsed}s</span></div><div className="workingTrack"><span/></div><p>{busyElapsed < 25 ? "Your request has been sent. The response will appear here when the server replies." : busyElapsed < 60 ? "The request is still pending. This may be a slow model response or a temporary network delay." : "If this continues, check your internet connection and the API key, quota or provider status in your deployment settings."}</p></div>}
         </div>
         <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI" rows={2}/><div className="composerTools"><div className="composerLeft"><button className="composerIcon" aria-label="Open tools and uploads" onClick={()=>setToolsOpen(v=>!v)}>＋</button>{toolsOpen&&<div className="toolsPopover"><b>Tools</b><button onClick={()=>{setInput("Generate a polished PDF about ");setToolsOpen(false);}}>▤ Generate PDF</button><button onClick={()=>{setInput("Build a responsive HTML website for ");setToolsOpen(false);}}>▱ Create website</button><button onClick={()=>{setSection("image");setToolsOpen(false);}}>✧ Create image</button><button onClick={()=>{setSection("canvas");setToolsOpen(false);}}>▧ Open Canvas</button><button onClick={()=>{setSection("plugins");setToolsOpen(false);}}>⌘ Plugins</button></div>}<button className="composerTextTool" onClick={()=>setSection("explore")}>Tools</button></div><div className="composerRight"><button className="composerIcon micIcon" title="Voice input is not connected yet" onClick={()=>setInput(v=>v)}>♩</button><button className="sendButton" onClick={()=>void send()} disabled={busy||!input.trim()}>{busy?"…":"↑"}</button></div></div></div><small>{saveStatus} · AI can make mistakes. Verify important information.</small></div>
       </div>}
