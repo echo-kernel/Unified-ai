@@ -78,6 +78,64 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, action, commit: data.commit?.sha });
     }
 
+
+    if (action === "create_branch") {
+      const { branch, base } = body;
+      if (typeof branch !== "string" || !/^[A-Za-z0-9._/-]{1,200}$/.test(branch) || typeof base !== "string" || !base.trim())
+        return NextResponse.json({ error: "A valid branch name and base branch/ref are required." }, { status: 400 });
+      const r = await github(`/repos/${owner}/${repo}/git/ref/heads/${encodeURIComponent(base.trim())}`);
+      const source = await r.json();
+      if (!r.ok) return NextResponse.json({ error: source.message || "Could not read base branch." }, { status: r.status });
+      const created = await github(`/repos/${owner}/${repo}/git/refs`, { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + branch, sha: source.object.sha }) });
+      const data = await created.json();
+      if (!created.ok) return NextResponse.json({ error: data.message || "Could not create branch." }, { status: created.status });
+      return NextResponse.json({ ok: true, action, branch, sha: data.object?.sha });
+    }
+
+    if (action === "create_pull_request") {
+      const { title, body: prBody, head, base, draft } = body;
+      if (typeof title !== "string" || !title.trim() || typeof head !== "string" || !head.trim() || typeof base !== "string" || !base.trim())
+        return NextResponse.json({ error: "Pull request title, head branch and base branch are required." }, { status: 400 });
+      const r = await github(`/repos/${owner}/${repo}/pulls`, { method: "POST", body: JSON.stringify({ title: title.trim(), body: typeof prBody === "string" ? prBody : "", head: head.trim(), base: base.trim(), draft: Boolean(draft) }) });
+      const data = await r.json();
+      if (!r.ok) return NextResponse.json({ error: data.message || "Could not create pull request." }, { status: r.status });
+      return NextResponse.json({ ok: true, action, number: data.number, url: data.html_url });
+    }
+
+    if (action === "update_issue") {
+      const { number, title, body: issueBody, state } = body;
+      if (!Number.isInteger(number) || number < 1 || (title == null && issueBody == null && state == null))
+        return NextResponse.json({ error: "Issue number and at least one field to update are required." }, { status: 400 });
+      const patch: Record<string, unknown> = {};
+      if (typeof title === "string") patch.title = title;
+      if (typeof issueBody === "string") patch.body = issueBody;
+      if (state === "open" || state === "closed") patch.state = state;
+      const r = await github(`/repos/${owner}/${repo}/issues/${number}`, { method: "PATCH", body: JSON.stringify(patch) });
+      const data = await r.json();
+      if (!r.ok) return NextResponse.json({ error: data.message || "Could not update issue." }, { status: r.status });
+      return NextResponse.json({ ok: true, action, number, url: data.html_url });
+    }
+
+    if (action === "comment_issue") {
+      const { number, comment } = body;
+      if (!Number.isInteger(number) || number < 1 || typeof comment !== "string" || !comment.trim())
+        return NextResponse.json({ error: "Issue/PR number and comment are required." }, { status: 400 });
+      const r = await github(`/repos/${owner}/${repo}/issues/${number}/comments`, { method: "POST", body: JSON.stringify({ body: comment }) });
+      const data = await r.json();
+      if (!r.ok) return NextResponse.json({ error: data.message || "Could not add comment." }, { status: r.status });
+      return NextResponse.json({ ok: true, action, url: data.html_url });
+    }
+
+    if (action === "merge_pull_request") {
+      const { number, merge_method } = body;
+      if (!Number.isInteger(number) || number < 1)
+        return NextResponse.json({ error: "A valid pull request number is required." }, { status: 400 });
+      const r = await github(`/repos/${owner}/${repo}/pulls/${number}/merge`, { method: "PUT", body: JSON.stringify({ merge_method: ["merge","squash","rebase"].includes(merge_method) ? merge_method : "squash" }) });
+      const data = await r.json();
+      if (!r.ok || !data.merged) return NextResponse.json({ error: data.message || "Pull request could not be merged." }, { status: r.status || 409 });
+      return NextResponse.json({ ok: true, action, number, sha: data.sha, message: data.message });
+    }
+
     return NextResponse.json({ error: "Unsupported GitHub action." }, { status: 400 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "GitHub action failed.";
