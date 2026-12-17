@@ -30,13 +30,24 @@ export async function POST(req: Request) {
       const key = requireServerSecret(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
       const ai = new GoogleGenAI({ apiKey: key });
       const tools = geminiToolDeclarations.map((tool) => ({ type: "function" as const, ...tool }));
+      const nativeTools = [{ type: "google_search" as const }, { type: "url_context" as const }, { type: "code_execution" as const }];
       let interaction = await ai.interactions.create({
         model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
         input: assistantInstructions + "\n\nConversation so far:\n" + transcript,
-        tools: tools as any
+        tools: [...tools, ...nativeTools] as any
       });
       const toolsUsed: string[] = [];
+      const recordNativeTools = (steps: any[] = []) => {
+        for (const step of steps) {
+          const type = String(step?.type || "");
+          if (type === "google_search_call" && !toolsUsed.includes("Google Search")) toolsUsed.push("Google Search");
+          if (type === "url_context_call" && !toolsUsed.includes("URL context")) toolsUsed.push("URL context");
+          if (type === "code_execution_call" && !toolsUsed.includes("Code execution")) toolsUsed.push("Code execution");
+        }
+      };
+      recordNativeTools(interaction.steps ?? []);
       for (let round = 0; round < 6; round++) {
+        recordNativeTools(interaction.steps ?? []);
         const functionCalls = (interaction.steps ?? []).filter((step: any) => step.type === "function_call");
         if (functionCalls.length === 0) {
           return NextResponse.json({ reply: interaction.output_text || "No text response.", toolsUsed });
@@ -63,13 +74,13 @@ export async function POST(req: Request) {
     }
 
     const key = requireServerSecret(process.env.OPENAI_API_KEY, "OPENAI_API_KEY");
-    const tools = geminiToolDeclarations.map((tool) => ({
+    const tools = [...geminiToolDeclarations.map((tool) => ({
       type: "function",
       name: tool.name,
       description: tool.description,
       parameters: tool.parameters,
       strict: false
-    }));
+    })), { type: "web_search" }];
     let response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
