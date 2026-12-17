@@ -198,3 +198,8 @@
 .calculatorResult{margin-top:13px;padding:12px;border-radius:10px;background:#252735;color:#c9c2ff;font-size:15px;font-weight:650;overflow-wrap:anywhere}
 .inlineCalculator small{display:block;color:#9b9eaa;font-size:10px;margin-top:9px}
 @media(max-width:650px){.inlineCalculator{margin-left:0}.calculatorInputs{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr)}}
+
+
+/* Stop an in-flight assistant response */
+.sendButton.stopButton{background:#f2b8b5;color:#5b1714;font-size:14px;font-weight:800}
+.sendButton.stopButton:hover{background:#f6cbc8}
