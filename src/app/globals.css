@@ -186,3 +186,15 @@
 @keyframes workingSlide{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
 .workingStatus p{margin:0;color:#929bad;font-size:11px;line-height:1.5}
 @media(max-width:650px){.workingStatus{margin-left:0;width:100%;box-sizing:border-box}}
+
+
+/* In-chat study tools */
+.inlineCalculator{width:min(100%,520px);margin:12px 0 20px 42px;padding:15px;border:1px solid #3b3d49;border-radius:16px;background:#1a1c24;color:#e8e9ef}
+.calculatorHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.calculatorHeader b{font-size:13px}
+.calculatorHeader .secondaryButton{margin:0;padding:7px 10px}
+.calculatorInputs{display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);gap:8px}
+.calculatorInputs input,.calculatorInputs select{min-width:0;width:100%;border:1px solid #414451;border-radius:9px;background:#11131a;color:#f1f2f7;padding:11px;font-size:14px}
+.calculatorResult{margin-top:13px;padding:12px;border-radius:10px;background:#252735;color:#c9c2ff;font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.inlineCalculator small{display:block;color:#9b9eaa;font-size:10px;margin-top:9px}
+@media(max-width:650px){.inlineCalculator{margin-left:0}.calculatorInputs{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr)}}
