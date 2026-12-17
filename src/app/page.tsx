@@ -7,7 +7,9 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 
-type Message = { role: "user" | "assistant"; content: string; artifact?: { kind: "document" | "website"; content: string } };
+type QuizQuestion = { question: string; options: string[]; correctIndex: number; explanation: string };
+type QuizData = { title: string; questions: QuizQuestion[]; currentIndex: number; selectedIndex: number | null; submitted: boolean; score: number };
+type Message = { role: "user" | "assistant"; content: string; artifact?: { kind: "document" | "website"; content: string }; quiz?: QuizData };
 
 function normalizeMathDelimiters(value: string) {
   return value
@@ -143,7 +145,16 @@ export default function Home() {
       y += 5.2;
     }
     const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "unified-ai-document";
-    doc.save(filename + ".pdf");
+    const blob = doc.output("blob");
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename + ".pdf";
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   async function send() {
@@ -157,11 +168,25 @@ export default function Home() {
     const controller = new AbortController();
     requestController.current = controller;
     try {
-      const pdfSubject = /\b(pdf|pdf file|pdf document|question paper|worksheet|question set)\b/i.test(text);
+      const quizIntent = /\b(quiz|mcq|multiple.choice questions|test me on)\b/i.test(text);
+      const pdfSubject = /\b(pdf|pdf file|pdf document|question paper|worksheet|question set|document)\b/i.test(text);
       const pdfAction = /\b(create|make|generate|export|prepare|produce|turn into|convert|give me|send me|download|i need|i want|please|can you)\b/i.test(text);
       const pdfIntent = pdfSubject && (pdfAction || /\b(pdf of|question pdf|pyq pdf|questions in pdf)\b/i.test(text));
-      const websiteIntent = /\b(website|web site|html site|html website)\b/i.test(text) && /\b(create|make|generate|build|develop|design|code|produce)\b/i.test(text);
-      if (pdfIntent || websiteIntent) {
+      const websiteIntent = /\b(website|web site|html site|webpage|web page)\b/i.test(text) && /\b(create|make|generate|build|develop|design|code|produce)\b/i.test(text);
+      if (quizIntent) {
+        const response = await fetch("/api/quiz", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic: text, count: 5 }),
+          signal: controller.signal
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Quiz generation failed.");
+        const quiz: QuizData = { title: data.title, questions: data.questions, currentIndex: 0, selectedIndex: null, submitted: false, score: 0 };
+        const completed: Message[] = [...nextMessages, { role: "assistant", content: "Your interactive quiz is ready. Select one answer and submit it to see the explanation.", quiz }];
+        setMessages(completed);
+        saveConversation(completed);
+      } else if (pdfIntent || websiteIntent) {
         const kind = websiteIntent ? "website" : "document";
         const response = await fetch("/api/create", {
           method: "POST",
@@ -220,12 +245,40 @@ export default function Home() {
     const a = document.createElement("a");
     a.href = url;
     a.download = "unified-ai-website.html";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   async function generateImage(){ if(!imagePrompt.trim()||imageBusy)return; setImageBusy(true);setImageError("");setGeneratedImage("");try{const r=await fetch("/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:imagePrompt})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Image generation failed");setGeneratedImage(d.image);}catch(e){setImageError(e instanceof Error?e.message:"Image generation failed");}finally{setImageBusy(false);}}
   async function inspectGithub(){if(!ghOwner.trim()||!ghRepo.trim()||ghBusy)return;setGhBusy(true);setGhError("");setGhData(null);try{const r=await fetch("/api/github?owner="+encodeURIComponent(ghOwner)+"&repo="+encodeURIComponent(ghRepo));const d=await r.json();if(!r.ok)throw new Error(d.error||"GitHub request failed");setGhData(d);}catch(e){setGhError(e instanceof Error?e.message:"GitHub request failed");}finally{setGhBusy(false);}}
   async function runGithubWrite(){if(!ghConfirm||ghWriteBusy)return;setGhWriteBusy(true);setGhWriteResult("");try{const payload:any={owner:ghOwner,repo:ghRepo,action:ghAction,confirmed:true};if(["create_issue","create_pull_request"].includes(ghAction)){payload.title=ghTitle;payload.body=ghBody;}if(["put_file","delete_file"].includes(ghAction)){payload.path=ghPath;payload.message=ghCommit;if(ghAction==="put_file")payload.content=ghContent;}if(ghAction==="create_branch"){payload.branch=ghBranch;payload.base=ghBase;}if(ghAction==="create_pull_request"){payload.head=ghBranch;payload.base=ghBase;}if(["update_issue","comment_issue","merge_pull_request"].includes(ghAction))payload.number=Number(ghNumber);if(ghAction==="update_issue"){if(ghTitle.trim())payload.title=ghTitle;if(ghBody.trim())payload.body=ghBody;payload.state=ghBase==="open"||ghBase==="closed"?ghBase:undefined;}if(ghAction==="comment_issue")payload.comment=ghBody;if(ghAction==="merge_pull_request")payload.merge_method=ghBase;const r=await fetch("/api/github/write",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"GitHub write failed");setGhWriteResult(d.url?"Completed: "+d.url:"GitHub change committed successfully.");setGhConfirm(false);if(ghAction==="create_issue")setGhTitle("");}catch(e){setGhWriteResult(e instanceof Error?e.message:"GitHub write failed");}finally{setGhWriteBusy(false);}}
+
+  function updateQuiz(messageIndex: number, updater: (quiz: QuizData) => QuizData) {
+    setMessages(current => {
+      const updated = current.map((message, index) => index === messageIndex && message.quiz
+        ? { ...message, quiz: updater(message.quiz) }
+        : message);
+      saveConversation(updated);
+      return updated;
+    });
+  }
+
+  function chooseQuizOption(messageIndex: number, optionIndex: number) {
+    updateQuiz(messageIndex, quiz => quiz.submitted ? quiz : { ...quiz, selectedIndex: optionIndex });
+  }
+
+  function submitQuizAnswer(messageIndex: number) {
+    updateQuiz(messageIndex, quiz => {
+      if (quiz.submitted || quiz.selectedIndex === null) return quiz;
+      const question = quiz.questions[quiz.currentIndex];
+      return { ...quiz, submitted: true, score: quiz.score + (quiz.selectedIndex === question.correctIndex ? 1 : 0) };
+    });
+  }
+
+  function nextQuizQuestion(messageIndex: number) {
+    updateQuiz(messageIndex, quiz => ({ ...quiz, currentIndex: quiz.currentIndex + 1, selectedIndex: null, submitted: false }));
+  }
 
   function newChat() {
     setConversationId("");
@@ -256,7 +309,7 @@ export default function Home() {
 
       {section==="chat" && <div className="chatView">
         <div className="chatMessages">{messages.length===1 && <div className="welcomeBlock"><div className="welcomeGem">✳</div><h1>Hi there,</h1><h2>What would you like to explore?</h2><p>Ask anything, or make something amazing.</p><div className="homeSuggestions">{[{icon:"✧",label:"Create an image",prompt:"Create an image of "},{icon:"▤",label:"Generate a PDF",prompt:"Generate a detailed PDF about "},{icon:"⌘",label:"Build a website",prompt:"Build a responsive HTML website for "},{icon:"◉",label:"Help me learn",prompt:"Teach me step by step: "}].map(x=><button key={x.label} onClick={()=>setInput(x.prompt)}><span>{x.icon}</span>{x.label}</button>)}</div></div>}
-          {messages.map((m,i)=><div className={"messageRow "+m.role} key={i}><div className="messageAvatar">{m.role==="user"?"U":"✳"}</div><div className="messageBody"><b>{m.role==="user"?"You":"Unified AI"}</b><div className="messageText"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{normalizeMathDelimiters(m.content)}</ReactMarkdown></div>{m.artifact&&m.artifact.kind==="document"&&<><pre className="artifactPreview">{m.artifact.content}</pre><button className="primaryButton" onClick={()=>downloadPdf(m.artifact!.content,"Unified AI generated document")}>↓ Download PDF</button></>}{m.artifact&&m.artifact.kind==="website"&&<><iframe title="Generated website preview" sandbox="allow-scripts" srcDoc={m.artifact.content} style={{width:"100%",height:"560px",border:"1px solid #777",borderRadius:"12px",background:"#fff"}}/><button className="primaryButton" onClick={()=>downloadHtml(m.artifact!.content)}>↓ Download HTML website</button></>}{m.role === "assistant" && !m.artifact && <button className="secondaryButton pdfButton" onClick={() => downloadPdf(m.content, "Unified AI response")}>↓ Download response as PDF</button>}</div></div>)}
+          {messages.map((m,i)=><div className={"messageRow "+m.role} key={i}><div className="messageAvatar">{m.role==="user"?"U":"✳"}</div><div className="messageBody"><b>{m.role==="user"?"You":"Unified AI"}</b><div className="messageText"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{normalizeMathDelimiters(m.content)}</ReactMarkdown></div>{m.artifact&&m.artifact.kind==="document"&&<><pre className="artifactPreview">{m.artifact.content}</pre><button className="primaryButton" onClick={()=>downloadPdf(m.artifact!.content,"Unified AI generated document")}>↓ Download PDF</button></>}{m.artifact&&m.artifact.kind==="website"&&<><iframe title="Generated website preview" sandbox="allow-scripts" srcDoc={m.artifact.content} style={{width:"100%",height:"560px",border:"1px solid #777",borderRadius:"12px",background:"#fff"}}/><button className="primaryButton" onClick={()=>downloadHtml(m.artifact!.content)}>↓ Download HTML website</button></>}{m.quiz && (() => { const quiz=m.quiz!; const question=quiz.questions[quiz.currentIndex]; const finished=quiz.currentIndex>=quiz.questions.length; return <div className="quizCard"><div className="quizHeader"><b>{quiz.title}</b><span>{finished ? "Completed" : "Question "+(quiz.currentIndex+1)+" of "+quiz.questions.length}</span></div>{finished ? <><h3>Quiz completed</h3><p className="quizScore">Your score: {quiz.score} / {quiz.questions.length}</p><p>Review the explanations above, then try another quiz.</p><button className="primaryButton" onClick={()=>setInput("Generate another multiple-choice quiz on: ")}>Create another quiz</button></> : <><div className="quizQuestion"><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{question.question}</ReactMarkdown></div><div className="quizOptions">{question.options.map((option,optionIndex)=><button key={optionIndex} className={"quizOption"+(quiz.selectedIndex===optionIndex?" selected":"")+(quiz.submitted&&optionIndex===question.correctIndex?" correct":"")+(quiz.submitted&&quiz.selectedIndex===optionIndex&&optionIndex!==question.correctIndex?" incorrect":"")} disabled={quiz.submitted} onClick={()=>chooseQuizOption(i,optionIndex)}><span>{String.fromCharCode(65+optionIndex)}</span><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{option}</ReactMarkdown></button>)}</div>{quiz.submitted&&<div className={"quizFeedback "+(quiz.selectedIndex===question.correctIndex?"right":"wrong")}><b>{quiz.selectedIndex===question.correctIndex?"Correct!":"Not quite."}</b><ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{question.explanation}</ReactMarkdown></div>}{!quiz.submitted?<button className="primaryButton" disabled={quiz.selectedIndex===null} onClick={()=>submitQuizAnswer(i)}>Submit answer</button>:<button className="primaryButton" onClick={()=>nextQuizQuestion(i)}>{quiz.currentIndex===quiz.questions.length-1?"See final score":"Next question →"}</button>}</>}</div>; })()}{m.role === "assistant" && !m.artifact && <button className="secondaryButton pdfButton" onClick={() => downloadPdf(m.content, "Unified AI response")}>↓ Download response as PDF</button>}</div></div>)}
           {calculatorOpen && <div className="inlineCalculator"><div className="calculatorHeader"><b>Quick calculator</b><button className="secondaryButton" onClick={()=>setCalculatorOpen(false)}>Close</button></div><div className="calculatorInputs"><input aria-label="First number" inputMode="decimal" value={calcA} onChange={e=>setCalcA(e.target.value)} /><select aria-label="Operation" value={calcOp} onChange={e=>setCalcOp(e.target.value)}><option value="+">+</option><option value="-">−</option><option value="*">×</option><option value="/">÷</option></select><input aria-label="Second number" inputMode="decimal" value={calcB} onChange={e=>setCalcB(e.target.value)} /></div><div className="calculatorResult">Result: {(()=>{const a=Number(calcA),b=Number(calcB);if(!calcA.trim()||!calcB.trim()||!Number.isFinite(a)||!Number.isFinite(b))return "Enter valid numbers";if(calcOp==="/"&&b===0)return "Cannot divide by zero";const n=calcOp==="+"?a+b:calcOp==="-"?a-b:calcOp==="*"?a*b:a/b;return Number.isFinite(n)?String(Number(n.toPrecision(12))):"Invalid result";})()}</div><small>Use this while solving questions; your chat stays open.</small></div>}{busy && <div className="workingStatus" role="status" aria-live="polite"><div className="workingTop"><span className="workingPulse"><i/><i/><i/></span><strong>{busyElapsed < 8 ? "Sending your message…" : busyElapsed < 25 ? "Waiting for the AI response…" : busyElapsed < 60 ? "Still waiting for a response…" : "This is taking longer than expected…"}</strong><span className="workingTimer">{busyElapsed}s</span></div><div className="workingTrack"><span/></div><p>{busyElapsed < 25 ? "Your request has been sent. The response will appear here when the server replies." : busyElapsed < 60 ? "The request is still pending. This may be a slow model response or a temporary network delay." : "If this continues, check your internet connection and the API key, quota or provider status in your deployment settings."}</p></div>}
         </div>
         <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI" rows={2}/><div className="composerTools"><div className="composerLeft"><button className="composerIcon" aria-label="Open tools and uploads" onClick={()=>setToolsOpen(v=>!v)}>＋</button>{toolsOpen&&<div className="toolsPopover"><b>Tools</b><button onClick={()=>{setCalculatorOpen(true);setToolsOpen(false);}}>🧮 Open calculator</button><button onClick={()=>{setInput("Create an interactive-style quiz for me on this topic. Ask one question at a time, wait for my answer, then score it and explain the solution. Topic: ");setToolsOpen(false);}}>☑ Start a quiz</button><button onClick={()=>{setInput("Generate a polished PDF about ");setToolsOpen(false);}}>▤ Generate PDF</button><button onClick={()=>{setInput("Build a responsive HTML website for ");setToolsOpen(false);}}>▱ Create website</button><button onClick={()=>{setSection("image");setToolsOpen(false);}}>✧ Create image</button><button onClick={()=>{setSection("canvas");setToolsOpen(false);}}>▧ Open Canvas</button><button onClick={()=>{setSection("plugins");setToolsOpen(false);}}>⌘ Plugins</button></div>}<button className="composerTextTool" onClick={()=>setCalculatorOpen(v=>!v)}>🧮 Calculator</button><button className="composerTextTool" onClick={()=>{setInput("Start a one-question-at-a-time quiz on: ");}}>Quiz</button><button className="composerTextTool" onClick={()=>setSection("explore")}>Tools</button></div><div className="composerRight"><button className="composerIcon micIcon" title="Voice input is not connected yet" onClick={()=>setInput(v=>v)}>♩</button><button className={busy?"sendButton stopButton":"sendButton"} onClick={()=>busy?stopResponse():void send()} disabled={!busy&&!input.trim()} aria-label={busy?"Stop generating":"Send message"} title={busy?"Stop generating":"Send message"}>{busy?"■":"↑"}</button></div></div></div><small>{saveStatus} · AI can make mistakes. Verify important information.</small></div>
