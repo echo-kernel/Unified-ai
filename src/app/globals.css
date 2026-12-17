@@ -171,3 +171,18 @@
 .messageText .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:8px 0;margin:12px 0}
 .messageText .katex{font-size:1.05em}
 @media(max-width:650px){.messageText{font-size:13px}.messageText .katex{font-size:1em}.messageText pre{font-size:11px}}
+
+
+/* Clear request-in-progress feedback */
+.workingStatus{width:min(100%,620px);margin:8px 0 18px 43px;padding:12px 14px;border:1px solid #34394b;border-radius:13px;background:#171b28;color:#cbd0dc;text-align:left}
+.workingTop{display:flex;align-items:center;gap:9px;font-size:12px}
+.workingTop strong{font-weight:600;color:#e4e6ef}
+.workingTimer{margin-left:auto;color:#a9a2ff;font-variant-numeric:tabular-nums}
+.workingPulse{display:flex;gap:3px;align-items:center}
+.workingPulse i{width:5px;height:5px;border-radius:50%;background:#a9a2ff;animation:pulse 1s infinite alternate}
+.workingPulse i:nth-child(2){animation-delay:.2s}.workingPulse i:nth-child(3){animation-delay:.4s}
+.workingTrack{height:3px;margin:10px 0 8px;border-radius:9px;background:#303548;overflow:hidden}
+.workingTrack span{display:block;width:35%;height:100%;border-radius:9px;background:linear-gradient(90deg,#8278ee,#b6aaff);animation:workingSlide 1.5s ease-in-out infinite}
+@keyframes workingSlide{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+.workingStatus p{margin:0;color:#929bad;font-size:11px;line-height:1.5}
+@media(max-width:650px){.workingStatus{margin-left:0;width:100%;box-sizing:border-box}}
