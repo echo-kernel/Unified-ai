@@ -13,7 +13,11 @@ export async function GET(req: Request) {
     const [repoRes, readmeRes, issuesRes, branchesRes, pullsRes, commitsRes, contentsRes] = await Promise.all([
       fetch(base, { headers, cache: "no-store" }),
       fetch(base + "/readme", { headers, cache: "no-store" }),
-      fetch(base + "/issues?state=open&per_page=5", { headers, cache: "no-store" }),\n      fetch(base + "/branches?per_page=20", { headers, cache: "no-store" }),\n      fetch(base + "/pulls?state=open&per_page=10", { headers, cache: "no-store" }),\n      fetch(base + "/commits?per_page=10", { headers, cache: "no-store" }),\n      fetch(base + "/contents", { headers, cache: "no-store" })
+      fetch(base + "/issues?state=open&per_page=5", { headers, cache: "no-store" }),
+      fetch(base + "/branches?per_page=20", { headers, cache: "no-store" }),
+      fetch(base + "/pulls?state=open&per_page=10", { headers, cache: "no-store" }),
+      fetch(base + "/commits?per_page=10", { headers, cache: "no-store" }),
+      fetch(base + "/contents", { headers, cache: "no-store" })
     ]);
     const repoData = await repoRes.json();
     if (!repoRes.ok) return NextResponse.json({ error: repoData.message || "GitHub repository lookup failed." }, { status: repoRes.status });
