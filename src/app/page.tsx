@@ -47,7 +47,8 @@ export default function Home() {
   const [gemName, setGemName] = useState("");
   const [gemInstruction, setGemInstruction] = useState("");
   const [gems, setGems] = useState<{name:string; instruction:string}[]>([]);
-  const [imagePrompt,setImagePrompt]=useState(""); const [generatedImage,setGeneratedImage]=useState(""); const [imageBusy,setImageBusy]=useState(false); const [imageError,setImageError]=useState("");\n  const [canvasText,setCanvasText]=useState("# Untitled\n\nStart writing, planning, or drafting here.");\n  const [ghOwner,setGhOwner]=useState("echo-kernel"); const [ghRepo,setGhRepo]=useState("Unified-ai"); const [ghData,setGhData]=useState<any>(null); const [ghBusy,setGhBusy]=useState(false); const [ghError,setGhError]=useState("");
+  const [imagePrompt,setImagePrompt]=useState(""); const [generatedImage,setGeneratedImage]=useState(""); const [imageBusy,setImageBusy]=useState(false); const [imageError,setImageError]=useState("");\n  const [canvasText,setCanvasText]=useState("# Untitled\n\nStart writing, planning, or drafting here.");
+  const [ghOwner,setGhOwner]=useState("echo-kernel"); const [ghRepo,setGhRepo]=useState("Unified-ai"); const [ghData,setGhData]=useState<any>(null); const [ghBusy,setGhBusy]=useState(false); const [ghError,setGhError]=useState("");
   const [messages, setMessages] = useState<Message[]>([
     { role: "assistant", content: "Welcome to Unified AI. Your AI workspace is ready. Ask a question, choose a workspace from the sidebar, or explore available tools." }
   ]);
