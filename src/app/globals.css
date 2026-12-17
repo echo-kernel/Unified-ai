@@ -203,3 +203,23 @@
 /* Stop an in-flight assistant response */
 .sendButton.stopButton{background:#f2b8b5;color:#5b1714;font-size:14px;font-weight:800}
 .sendButton.stopButton:hover{background:#f6cbc8}
+
+
+/* Native multiple-choice quiz cards */
+.quizCard{width:min(100%,680px);margin:18px 0 22px 42px;padding:18px;border:1px solid #3b3d49;border-radius:17px;background:#191b23;color:#e8e9ef}
+.quizHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid #343641}
+.quizHeader b{font-size:14px}.quizHeader span{font-size:11px;color:#a9a2ff;white-space:nowrap}
+.quizQuestion{font-size:15px;line-height:1.7;margin:17px 0;color:#f0f1f6}
+.quizOptions{display:grid;gap:9px;margin:14px 0}
+.quizOption{display:flex;align-items:center;gap:11px;width:100%;padding:12px;text-align:left;border:1px solid #414451;border-radius:12px;background:#22242d;color:#e6e7ed;font-size:13px;line-height:1.5}
+.quizOption>span{display:grid;place-items:center;flex:0 0 26px;height:26px;border-radius:50%;background:#343744;color:#d4d5de;font-weight:700}
+.quizOption.selected{border-color:#9b91ff;background:#302d45}
+.quizOption.correct{border-color:#55b98a;background:#1c382e}
+.quizOption.incorrect{border-color:#d77979;background:#3b2529}
+.quizOption:disabled{opacity:1}
+.quizOption p{margin:0!important;color:inherit!important}
+.quizFeedback{margin:14px 0;padding:13px;border-radius:11px;background:#252833;font-size:12px;line-height:1.65}
+.quizFeedback.right{border:1px solid #367d5c}.quizFeedback.wrong{border:1px solid #8d5555}
+.quizFeedback b{display:block;margin-bottom:5px}.quizFeedback p{margin:4px 0!important}
+.quizScore{font-size:21px;font-weight:700;color:#c6bdff}
+@media(max-width:650px){.quizCard{margin:14px 0;width:100%;padding:14px}.quizHeader{align-items:flex-start;flex-direction:column;gap:5px}.quizQuestion{font-size:14px}}
