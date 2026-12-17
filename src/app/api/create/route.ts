@@ -15,7 +15,7 @@ export async function POST(req: Request) {
 
     const key = requireServerSecret(process.env.GEMINI_API_KEY, "GEMINI_API_KEY");
     const ai = new GoogleGenAI({ apiKey: key });
-    const questionDocument = /\\b(question|questions|worksheet|practice|mock test|test paper|pyq|previous year)\\b/i.test(prompt);
+    const questionDocument = /\b(question|questions|worksheet|practice|mock test|test paper|pyq|previous year)\b/i.test(prompt);
     const instruction = kind === "website"
       ? "Create a complete, polished, responsive website from the user's requirements. Return ONLY a complete standalone HTML document starting with <!doctype html>. Put all CSS in a style element and JavaScript in a script element. Do not use external libraries, external fonts, remote assets, network requests, or API keys. Make it mobile-first, accessible, and functional. Use tasteful CSS and realistic placeholder content where details are missing."
       : questionDocument
@@ -24,12 +24,12 @@ export async function POST(req: Request) {
 
     const interaction = await ai.interactions.create({
       model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-      input: instruction + "\\n\\nUser request:\\n" + prompt
+      input: instruction + "\n\nUser request:\n" + prompt
     });
     let output = interaction.output_text?.trim() || "";
     if (kind === "website") {
-      output = output.replace(/^`{3}(?:html)?\\s*/i, "").replace(/\\s*`{3}$/i, "");
-      if (!/<!doctype html|<html[\\s>]/i.test(output)) {
+      output = output.replace(/^`{3}(?:html)?\s*/i, "").replace(/\s*`{3}$/i, "");
+      if (!/<!doctype html|<html[\s>]/i.test(output)) {
         return NextResponse.json({ error: "The model did not return a complete HTML website. Please retry or describe the pages and features more clearly." }, { status: 502 });
       }
     }
