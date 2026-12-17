@@ -196,7 +196,7 @@ export default function Home() {
 
   return <main className="appShell">
     {sidebarOpen && <button className="drawerScrim" aria-label="Close navigation" onClick={()=>setSidebarOpen(false)} />}
-    <aside id="unified-ai-navigation" className={sidebarOpen?"sidebar sidebarOpen":"sidebar"} aria-hidden={!sidebarOpen && typeof window !== "undefined" && window.innerWidth <= 750}>
+    <aside id="unified-ai-navigation" className={sidebarOpen?"sidebar sidebarOpen":"sidebar"}>
       <div className="drawerTop"><button className="drawerBrand" onClick={()=>{setSection("chat");setSidebarOpen(false);}}><span className="brandMark">✳</span> Unified AI</button><button className="iconButton drawerClose" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}>×</button></div>
       <button className="newChat" onClick={newChat}><span>＋</span> New chat</button>
       <button className="drawerSearch" onClick={()=>{setSection("activity");setSidebarOpen(false);}}>⌕ <span>Search chats</span></button>
