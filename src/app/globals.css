@@ -255,3 +255,10 @@
 .multiMetrics b{font-size:18px;color:#e5e1ff;overflow-wrap:anywhere}
 .multiMessage>div span:nth-child(2){color:#b7b0ff}
 @media(max-width:600px){.multiMetrics{grid-template-columns:1fr 1fr}.multiMetrics>div:last-child{grid-column:1/-1}}
+
+
+.multiMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.multiMetrics>div{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid #30323b;border-radius:11px;background:#191b22}
+.multiMetrics span{font-size:10px;color:#9b9eaa}
+.multiMetrics b{font-size:17px;color:#e8e7f4;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.multiMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
