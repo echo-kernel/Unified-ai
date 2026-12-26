@@ -16,17 +16,30 @@ console.log(`[${phase}] ${name || id} loading ${model}`);
 const generator = await pipeline("text-generation", model, { dtype: "q4" });
 
 async function generate(prompt) {
-  const result = await generator(prompt, {
-    max_new_tokens: phase === "integrate" ? 900 : 550,
-    do_sample: true,
-    temperature: 0.55,
-    repetition_penalty: 1.08,
-    return_full_text: false
-  });
-  const first = Array.isArray(result) ? result[0] : result;
-  const text = first?.generated_text ?? first?.text ?? "";
-  if (!String(text).trim()) throw new Error("Model returned empty output");
-  return String(text).trim();
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const retryPrompt = attempt === 1
+        ? prompt
+        : `${prompt}\n\nRETRY ${attempt}: Your previous response was empty or unusable. Return a concise, substantive plain-text answer now. Start with the requested headings; do not return an empty response.`;
+      const result = await generator(retryPrompt, {
+        max_new_tokens: phase === "integrate" ? 900 : 550,
+        do_sample: attempt === 1,
+        temperature: attempt === 1 ? 0.55 : 0.25,
+        repetition_penalty: 1.08,
+        return_full_text: false
+      });
+      const first = Array.isArray(result) ? result[0] : result;
+      const output = first?.generated_text ?? first?.text ?? "";
+      if (String(output).trim().length >= 40) return String(output).trim();
+      lastError = new Error(`Attempt ${attempt}: model returned empty or too-short output`);
+      console.warn(lastError.message);
+    } catch (error) {
+      lastError = error;
+      console.warn(`Generation attempt ${attempt} failed: ${error.message}`);
+    }
+  }
+  throw new Error(`Generation failed after 3 attempts: ${lastError?.message || "empty output"}`);
 }
 
 let prompt;
@@ -42,11 +55,13 @@ Do not claim you trained a model or ran an experiment. Clearly label hypotheses.
 } else if (phase === "review") {
   const files = (await fs.readdir(process.env.MULTIBOT_INPUT || "peer-input"))
     .filter((f) => f.endsWith(".json"));
+  if (files.length !== 20) throw new Error(`Expected 20 contribution files, found ${files.length}`);
   const peers = [];
   for (const file of files) {
     const item = JSON.parse(await fs.readFile(path.join(process.env.MULTIBOT_INPUT || "peer-input", file), "utf8"));
     if (item.id !== id) peers.push(item);
   }
+  if (peers.length !== 19) throw new Error(`Expected 19 peer contributions, found ${peers.length}`);
   prompt = `You are ${name} (${id}), specialist in ${role}. You have received proposals from your 19 peer agents.
 MISSION: ${task}
 Critically review the peer proposals below. Identify compatible ideas, contradictions, missing evidence, and the strongest experiment. Send at least two explicit peer-to-peer replies by naming the peer IDs you address. Do not pretend to have run tests.
@@ -56,6 +71,7 @@ Return a structured review with: replies, agreement, disagreements, ranked ideas
 } else if (phase === "integrate") {
   const inputDir = process.env.MULTIBOT_INPUT || "peer-input";
   const files = (await fs.readdir(inputDir)).filter(f => f.endsWith(".json"));
+  if (files.length !== 20) throw new Error(`Expected 20 peer-review files, found ${files.length}`);
   const reviews = [];
   for (const file of files) reviews.push(JSON.parse(await fs.readFile(path.join(inputDir, file), "utf8")));
   prompt = `You are the integration agent. Combine the 20-agent collaboration into a candidate successor-AI research plan.
