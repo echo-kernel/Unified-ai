@@ -120,6 +120,8 @@ export class MultiBotEngine {
         cycle
       });
 
+      await this.publish("integrator", "*", "candidate-proposal", synthesis, cycle);
+
       const evaluation = await this.options.benchmark({
         version: cycle,
         summary: `Candidate from cycle ${cycle}`,
