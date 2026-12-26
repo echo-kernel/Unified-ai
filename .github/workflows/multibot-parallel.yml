@@ -1,0 +1,153 @@
+name: MULTIBOT - 20 Parallel AI Agents
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Research task for the 20 agents"
+        required: false
+        default: "Collaboratively design and experimentally improve an open AI assistant."
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    paths:
+      - "multibot-training/**"
+      - ".github/workflows/multibot-parallel.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multibot-autonomous
+  cancel-in-progress: false
+
+jobs:
+  contribute:
+    name: "Contribute - ${{ matrix.id }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { id: atlas, name: ATLAS, role: research, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: logic, name: LOGIC, role: reasoning, model: "onnx-community/Qwen3-0.6B-ONNX" }
+          - { id: quantum, name: QUANTUM, role: math, model: "onnx-community/SmolLM2-360M-ONNX" }
+          - { id: scientist, name: SCIENTIST, role: science, model: "onnx-community/LFM2.5-350M-ONNX" }
+          - { id: memory, name: MEMORY, role: memory, model: "onnx-community/granite-4.0-350m-ONNX-web" }
+          - { id: nova, name: NOVA, role: innovation, model: "onnx-community/gemma-3-270m-it-ONNX" }
+          - { id: inventor, name: INVENTOR, role: algorithms, model: "onnx-community/Qwen2.5-Coder-0.5B-Instruct" }
+          - { id: coder, name: CODER, role: engineering, model: "onnx-community/Qwen2.5-1.5B-Instruct" }
+          - { id: optimizer, name: OPTIMIZER, role: optimization, model: "onnx-community/Qwen3-1.7B-ONNX" }
+          - { id: vision, name: VISION, role: multimodal, model: "onnx-community/gemma-3-1b-it-ONNX" }
+          - { id: critic, name: CRITIC, role: critic, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
+          - { id: verify, name: VERIFY, role: verification, model: "onnx-community/SmolLM2-135M-ONNX" }
+          - { id: auditor, name: AUDITOR, role: audit, model: "onnx-community/LFM3-1.7B-ONNX" }
+          - { id: redteam, name: REDTEAM, role: red-team, model: "onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX" }
+          - { id: benchmark, name: BENCHMARK, role: benchmark, model: "onnx-community/Qwen2.5-Coder-1.5B-Instruct" }
+          - { id: evolve, name: EVOLVE, role: evolution, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: strategist, name: STRATEGIST, role: strategy, model: "Xenova/LaMini-Neo-125M" }
+          - { id: integrator, name: INTEGRATOR, role: integration, model: "Xenova/LaMini-GPT-124M" }
+          - { id: architect, name: ARCHITECT, role: architecture, model: "Xenova/bloomz-560m" }
+          - { id: overseer, name: OVERSEER, role: oversight, model: "Xenova/LaMini-Cerebras-256M" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run independent agent
+        env:
+          MULTIBOT_TASK: ${{ inputs.task || 'Collaboratively design and experimentally improve an open AI assistant.' }}
+          MULTIBOT_OUT: out
+        run: node multibot-training/parallel-agent.mjs --id=${{ matrix.id }} --name=${{ matrix.name }} --role=${{ matrix.role }} --model=${{ matrix.model }} --phase=contribute
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contribution-${{ matrix.id }}
+          path: out/${{ matrix.id }}.json
+          if-no-files-found: error
+          retention-days: 7
+
+  peer_review:
+    name: "Peer review - ${{ matrix.id }}"
+    needs: contribute
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { id: atlas, name: ATLAS, role: research, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: logic, name: LOGIC, role: reasoning, model: "onnx-community/Qwen3-0.6B-ONNX" }
+          - { id: quantum, name: QUANTUM, role: math, model: "onnx-community/SmolLM2-360M-ONNX" }
+          - { id: scientist, name: SCIENTIST, role: science, model: "onnx-community/LFM2.5-350M-ONNX" }
+          - { id: memory, name: MEMORY, role: memory, model: "onnx-community/granite-4.0-350m-ONNX-web" }
+          - { id: nova, name: NOVA, role: innovation, model: "onnx-community/gemma-3-270m-it-ONNX" }
+          - { id: inventor, name: INVENTOR, role: algorithms, model: "onnx-community/Qwen2.5-Coder-0.5B-Instruct" }
+          - { id: coder, name: CODER, role: engineering, model: "onnx-community/Qwen2.5-1.5B-Instruct" }
+          - { id: optimizer, name: OPTIMIZER, role: optimization, model: "onnx-community/Qwen3-1.7B-ONNX" }
+          - { id: vision, name: VISION, role: multimodal, model: "onnx-community/gemma-3-1b-it-ONNX" }
+          - { id: critic, name: CRITIC, role: critic, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
+          - { id: verify, name: VERIFY, role: verification, model: "onnx-community/SmolLM2-135M-ONNX" }
+          - { id: auditor, name: AUDITOR, role: audit, model: "onnx-community/LFM3-1.7B-ONNX" }
+          - { id: redteam, name: REDTEAM, role: red-team, model: "onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX" }
+          - { id: benchmark, name: BENCHMARK, role: benchmark, model: "onnx-community/Qwen2.5-Coder-1.5B-Instruct" }
+          - { id: evolve, name: EVOLVE, role: evolution, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: strategist, name: STRATEGIST, role: strategy, model: "Xenova/LaMini-Neo-125M" }
+          - { id: integrator, name: INTEGRATOR, role: integration, model: "Xenova/LaMini-GPT-124M" }
+          - { id: architect, name: ARCHITECT, role: architecture, model: "Xenova/bloomz-560m" }
+          - { id: overseer, name: OVERSEER, role: oversight, model: "Xenova/LaMini-Cerebras-256M" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: contribution-*
+          path: peer-input
+          merge-multiple: true
+      - name: Review all peer contributions
+        env:
+          MULTIBOT_TASK: ${{ inputs.task || 'Collaboratively design and experimentally improve an open AI assistant.' }}
+          MULTIBOT_INPUT: peer-input
+          MULTIBOT_OUT: out
+        run: node multibot-training/parallel-agent.mjs --id=${{ matrix.id }} --name=${{ matrix.name }} --role=${{ matrix.role }} --model=${{ matrix.model }} --phase=review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-${{ matrix.id }}
+          path: out/${{ matrix.id }}.json
+          if-no-files-found: error
+          retention-days: 7
+
+  integrate:
+    name: "Integrate successor AI research candidate"
+    needs: peer_review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: review-*
+          path: peer-input
+          merge-multiple: true
+      - name: Integrate peer-reviewed proposals
+        env:
+          MULTIBOT_TASK: ${{ inputs.task || 'Collaboratively design and experimentally improve an open AI assistant.' }}
+          MULTIBOT_INPUT: peer-input
+          MULTIBOT_OUT: out
+        run: node multibot-training/parallel-agent.mjs --id=integrated-candidate --name=SUCCESSOR-ARCHITECT --role=integration --model=Xenova/LaMini-GPT-124M --phase=integrate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: successor-ai-research-candidate
+          path: out/integrated-candidate.json
+          if-no-files-found: error
+          retention-days: 30
