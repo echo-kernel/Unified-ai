@@ -108,8 +108,14 @@ export class MultiBotEngine {
           inbox,
           cycle
         });
-        await this.publish(agent.id, "*", `cycle-${cycle}-contribution`, body, cycle);
-        return { agent, body };
+        const route = body.match(/^TO:\\s*([a-z0-9_-]+|\\*)\\s*\\n/i);
+        const requestedPeer = route?.[1]?.toLowerCase();
+        const recipient = requestedPeer === "*" || MULTIBOT_AGENTS.some(peer => peer.id === requestedPeer)
+          ? (requestedPeer as string | "*")
+          : "*";
+        const messageBody = route ? body.slice(route[0].length).trim() : body;
+        await this.publish(agent.id, recipient, `cycle-${cycle}-contribution`, messageBody, cycle);
+        return { agent, body: messageBody };
       });
 
       const synthesis = await this.options.model.generate({
