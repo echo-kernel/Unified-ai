@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { MULTIBOT_AGENTS, hasIndependentModelAssignments } from "@/lib/multibot/agents";
-import { createBrowserModelAdapter } from "@/lib/multibot/browser-provider";
-import { BASELINE_DESIGN, evaluateDesign } from "@/lib/multibot/benchmark";
-import { MultiBotEngine, type Candidate, type Message } from "@/lib/multibot/engine";
+import { MULTIBOT_AGENTS, hasIndependentModelAssignments } from "../../lib/multibot/agents";
+import { createBrowserModelAdapter } from "../../lib/multibot/browser-provider";
+import { BASELINE_DESIGN, evaluateDesign } from "../../lib/multibot/benchmark";
+import { MultiBotEngine, type Candidate, type Message } from "../../lib/multibot/engine";
 
 
 export default function MultiBotPanel() {
