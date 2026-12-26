@@ -247,3 +247,11 @@
 .multiMessage span{font-size:9px;color:#898e9c}
 .multiMessage p{margin:9px 0 0}
 @media(max-width:600px){.multiControls{align-items:stretch;flex-direction:column}.multiControls .primaryButton,.multiControls .secondaryButton{width:100%;padding:12px}.multiCount{margin-left:0;width:100%}}
+
+
+.multiMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.multiMetrics>div{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid #30323b;background:#191b22;border-radius:11px}
+.multiMetrics span{font-size:10px;color:#969baa}
+.multiMetrics b{font-size:18px;color:#e5e1ff;overflow-wrap:anywhere}
+.multiMessage>div span:nth-child(2){color:#b7b0ff}
+@media(max-width:600px){.multiMetrics{grid-template-columns:1fr 1fr}.multiMetrics>div:last-child{grid-column:1/-1}}
