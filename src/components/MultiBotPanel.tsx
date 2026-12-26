@@ -63,7 +63,7 @@ export default function MultiBotPanel() {
           setLog((current) => [...current, message]);
           if (message.topic === "candidate-proposal") setProposal(message.body);
           if (message.topic === "candidate-accepted") {
-            const score = Number(message.body.match(/Score:\\s*(\\d+)/)?.[1] ?? 0);
+            const score = Number(message.body.match(/Score:\s*(\d+)/)?.[1] ?? 0);
             setBest({
               version: message.cycle,
               summary: "Candidate from cycle " + message.cycle,
