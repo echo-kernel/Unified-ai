@@ -11,13 +11,14 @@ export type Message = {
 };
 
 export type ModelAdapter = {
-  /** Calls a separately configured model. Keep provider keys on the server. */
+  /** Selects the checkpoint configured on the supplied agent. */
   generate(input: {
     agent: AgentDefinition;
     task: string;
     sharedContext: string;
     inbox: Message[];
     cycle: number;
+    agentMemory: string;
   }): Promise<string>;
 };
 
@@ -40,9 +41,9 @@ export type Benchmark = (candidate: Candidate) => Promise<{
 export type EngineOptions = {
   model: ModelAdapter;
   benchmark: Benchmark;
-  /** Max parallel model calls per wave; 20 agents do not require 380 live sockets. */
+  /** Keep at 1 for sequential loading of independent checkpoints on mobile. */
   concurrency?: number;
-  /** Stop runaway token/cost usage. This is a safety budget, not a collaboration-round limit. */
+  /** Bounded cycle budget prevents runaway work; the UI can start another run. */
   maxCyclesPerRun?: number;
   minImprovement?: number;
   onMessage?: (message: Message) => void | Promise<void>;
@@ -64,22 +65,19 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return results;
 }
 
-/**
- * Runs collaborative improvement cycles. Agents receive the shared transcript and
- * can address messages to any peer or broadcast to everyone. The caller supplies
- * real model adapters and a real benchmark; this module does not pretend that
- * role prompts alone create 20 independent foundation models.
- */
+/** 20 separate checkpoints, isolated agent memories, peer messaging and evaluated candidate generations. */
 export class MultiBotEngine {
   private messages: Message[] = [];
   private best: Candidate | null = null;
   private stopped = false;
+  private readonly agentMemories = new Map<string, string>();
 
   constructor(private readonly options: EngineOptions) {}
 
   stop() { this.stopped = true; }
   getTranscript() { return [...this.messages]; }
   getBestCandidate() { return this.best; }
+  getAgentMemories() { return new Map(this.agentMemories); }
 
   private async publish(from: string, to: string | "*", topic: string, body: string, cycle: number) {
     const message: Message = { id: makeId(), from, to, topic, body, cycle, createdAt: new Date().toISOString() };
@@ -91,7 +89,7 @@ export class MultiBotEngine {
   async run(problem: string, initialArtifact = "No candidate architecture yet. Propose a minimal testable baseline."): Promise<Candidate | null> {
     this.stopped = false;
     const maxCycles = this.options.maxCyclesPerRun ?? 3;
-    const concurrency = this.options.concurrency ?? 5;
+    const concurrency = this.options.concurrency ?? 1;
     const minImprovement = this.options.minImprovement ?? 0.01;
     let artifact = initialArtifact;
 
@@ -106,8 +104,10 @@ export class MultiBotEngine {
           task: `Problem: ${problem}\nCurrent candidate: ${artifact}\nRead your inbox first. If another agent sent you a direct message, answer or challenge it explicitly. Produce a concrete contribution with assumptions, evidence needed, risks, and a test. Start with exactly one routing line: TO: <agent_id> or TO: *. Use a real peer id when you need a reply; use * to broadcast. Then write your message.`,
           sharedContext,
           inbox,
-          cycle
+          cycle,
+          agentMemory: this.agentMemories.get(agent.id) || ""
         });
+        this.agentMemories.set(agent.id, [this.agentMemories.get(agent.id), body].filter(Boolean).join("\n\n").slice(-5000));
         const route = body.match(/^TO:\s*([a-z0-9_-]+|\*)\s*\n/i);
         const requestedPeer = route?.[1]?.toLowerCase();
         const recipient = requestedPeer === "*" || MULTIBOT_AGENTS.some(peer => peer.id === requestedPeer)
@@ -118,14 +118,16 @@ export class MultiBotEngine {
         return { agent, body: messageBody };
       });
 
+      const integrator = MULTIBOT_AGENTS.find(a => a.id === "integrator")!;
       const synthesis = await this.options.model.generate({
-        agent: MULTIBOT_AGENTS.find(a => a.id === "integrator")!,
-        task: `Integrate these 20 agent contributions into one improved candidate. Preserve unresolved disagreements. Return a concise summary, the full proposed artifact, and testable changes.\nProblem: ${problem}\nCurrent candidate: ${artifact}\nContributions:\n${contributions.map(c => `## ${c.agent.name}\n${c.body}`).join("\n")}`,
+        agent: integrator,
+        task: `Integrate these 20 independent model contributions into one improved candidate. Preserve unresolved disagreements. Return a concise summary, the full proposed artifact, and testable changes.\nProblem: ${problem}\nCurrent candidate: ${artifact}\nContributions:\n${contributions.map(c => `## ${c.agent.name} [${c.agent.modelId}]\n${c.body}`).join("\n")}`,
         sharedContext: this.messages.slice(-100).map(m => m.body).join("\n"),
-        inbox: [],
-        cycle
+        inbox: this.messages.filter(m => m.to === "integrator" || m.to === "*").slice(-30),
+        cycle,
+        agentMemory: this.agentMemories.get(integrator.id) || ""
       });
-
+      this.agentMemories.set(integrator.id, [this.agentMemories.get(integrator.id), synthesis].filter(Boolean).join("\n\n").slice(-5000));
       await this.publish("integrator", "*", "candidate-proposal", synthesis, cycle);
 
       const evaluation = await this.options.benchmark({
@@ -157,7 +159,6 @@ export class MultiBotEngine {
         this.best = candidate;
         artifact = candidate.artifact;
       }
-      // Rejected candidates never replace the best-known version.
     }
     return this.best;
   }
