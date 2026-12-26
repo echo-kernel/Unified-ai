@@ -103,7 +103,7 @@ export class MultiBotEngine {
         const inbox = this.messages.filter(m => m.to === agent.id || m.to === "*").slice(-30);
         const body = await this.options.model.generate({
           agent,
-          task: `Problem: ${problem}\nCurrent candidate: ${artifact}\nProduce a concrete contribution. Include assumptions, evidence needed, risks, and a test. Start with exactly one routing line: TO: <agent_id> or TO: *. Use a real peer id when you need a reply; use * to broadcast. Then write your message.`,
+          task: `Problem: ${problem}\nCurrent candidate: ${artifact}\nRead your inbox first. If another agent sent you a direct message, answer or challenge it explicitly. Produce a concrete contribution with assumptions, evidence needed, risks, and a test. Start with exactly one routing line: TO: <agent_id> or TO: *. Use a real peer id when you need a reply; use * to broadcast. Then write your message.`,
           sharedContext,
           inbox,
           cycle
