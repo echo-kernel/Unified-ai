@@ -223,3 +223,27 @@
 .quizFeedback b{display:block;margin-bottom:5px}.quizFeedback p{margin:4px 0!important}
 .quizScore{font-size:21px;font-weight:700;color:#c6bdff}
 @media(max-width:650px){.quizCard{margin:14px 0;width:100%;padding:14px}.quizHeader{align-items:flex-start;flex-direction:column;gap:5px}.quizQuestion{font-size:14px}}
+
+
+/* MULTIBOT local inference panel */
+.multibotPage{max-width:980px}
+.multiStatus{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px solid #30323b;background:#191b22;border-radius:12px;padding:13px 15px;font-size:12px;color:#e6e7ed;margin-bottom:14px}
+.multiDot{width:8px;height:8px;border-radius:50%;background:#9c92ff;display:inline-block}
+.multiCount{margin-left:auto;color:#9b9eaa;font-size:10px}
+.multiProgress{height:5px;background:#292b34;border-radius:8px;overflow:hidden;margin:-6px 0 14px}
+.multiProgress span{display:block;height:100%;background:#a99cff;transition:width .2s}
+.multiForm{max-width:none}
+.multiForm label{display:block}
+.multiForm textarea,.multiForm select{background:#0e1016;color:#eee;border:1px solid #393b46;border-radius:9px;padding:10px}
+.multiControls{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+.multiControls label{display:flex;align-items:center;gap:8px;margin:0}
+.multiControls .primaryButton,.multiControls .secondaryButton{margin:0}
+.multiProposal{max-width:none;margin-top:16px}
+.multiProposal pre,.multiMessage p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font:11px/1.7 ui-monospace,SFMono-Regular,monospace;color:#cbd0dc}
+.multiLog{display:grid;gap:9px}
+.multiMessage{border:1px solid #2b2e38;background:#171920;border-radius:11px;padding:13px}
+.multiMessage>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.multiMessage b{font-size:11px;color:#d9d5ff}
+.multiMessage span{font-size:9px;color:#898e9c}
+.multiMessage p{margin:9px 0 0}
+@media(max-width:600px){.multiControls{align-items:stretch;flex-direction:column}.multiControls .primaryButton,.multiControls .secondaryButton{width:100%;padding:12px}.multiCount{margin-left:0;width:100%}}
