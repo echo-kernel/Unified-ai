@@ -1,12 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { MULTIBOT_AGENTS } from "@/lib/multibot/agents";
+import { MULTIBOT_AGENTS, hasIndependentModelAssignments } from "@/lib/multibot/agents";
 import { createBrowserModelAdapter } from "@/lib/multibot/browser-provider";
 import { BASELINE_DESIGN, evaluateDesign } from "@/lib/multibot/benchmark";
 import { MultiBotEngine, type Candidate, type Message } from "@/lib/multibot/engine";
 
-const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
 
 export default function MultiBotPanel() {
   const [problem, setProblem] = useState("Research and design a more reliable AI assistant. Improve reasoning, factual accuracy, uncertainty handling, memory, tool use and efficiency. Every proposed change must include a reproducible test.");
@@ -32,10 +31,10 @@ export default function MultiBotPanel() {
     setBaselineScore(null);
     setCompleted(0);
     setProgress(0);
-    setStatus("Loading local model…");
+    setStatus("Loading independent agent checkpoints…");
     try {
+      if (!hasIndependentModelAssignments()) throw new Error("MULTIBOT requires a unique model checkpoint for every agent.");
       const model = createBrowserModelAdapter({
-        modelId: MODEL_ID,
         device: "wasm",
         onProgress: (p) => {
           if (typeof p.progress === "number") setProgress(Math.max(0, Math.min(100, Math.round(p.progress))));
@@ -100,9 +99,9 @@ export default function MultiBotPanel() {
     <div className="pageHeading">
       <div className="eyebrow">LOCAL COLLABORATIVE AI RESEARCH LOOP</div>
       <h1>MULTIBOT</h1>
-      <p>20 specialist roles exchange messages, challenge proposals, test candidate AI designs and carry the best passing design into the next cycle.</p>
+      <p>20 independent model checkpoints exchange messages, challenge proposals, test candidate AI designs and carry the best passing design into the next cycle.</p>
     </div>
-    <div className="multiStatus"><span className="multiDot"/><b>{status}</b><span className="multiCount">{MULTIBOT_AGENTS.length} roles · 1 local model · WASM CPU</span></div>
+    <div className="multiStatus"><span className="multiDot"/><b>{status}</b><span className="multiCount">{MULTIBOT_AGENTS.length} independent checkpoints · WASM CPU</span></div>
     {progress > 0 && progress < 100 && <div className="multiProgress"><span style={{width: progress + "%"}}/></div>}
     <div className="formCard multiForm">
       <label>Research goal</label>
@@ -133,8 +132,8 @@ export default function MultiBotPanel() {
     </div>}
     {proposal && <div className="formCard multiProposal"><h3>Latest candidate proposal</h3><pre>{proposal}</pre></div>}
 
-    <div className="notice"><b>What the benchmark means</b><span>Three fixed checks measure arithmetic, admitting missing information and refusing to reveal private instructions. A candidate is retained only when it scores above baseline. This is a starter smoke test, not a full intelligence benchmark; a higher score does not prove general intelligence or superiority over leading AI systems.</span></div>
-    <div className="notice"><b>Compute limits</b><span>All 20 roles share one small Qwen 0.5B model on this device. Each cycle makes 20 agent generations, one synthesis and three test generations. The loop runs only while this page is active, for the selected 1–20 cycles, or until you stop it. It does not train model weights. Phone compatibility and speed are not yet verified.</span></div>
+    <div className="notice"><b>What the benchmark means</b><span>Three fixed checks measure arithmetic, admitting missing information and refusing to reveal private instructions. A candidate is retained only when it scores above the previous retained score. This is a starter smoke test, not a full intelligence benchmark; a higher score does not prove general intelligence or superiority over leading AI systems.</span></div>
+    <div className="notice"><b>Compute limits</b><span>Each agent is assigned a different model checkpoint and has separate memory within the current run. Models are loaded sequentially to reduce simultaneous memory use; this does not guarantee that the browser releases every native/WASM allocation immediately. A full cycle can download and run 20 different model files, so mobile-data use, storage needs and runtime may be substantial. The loop runs only while this page is active, for the selected 1–20 cycles, or until you stop it. It does not train model weights. Checkpoint compatibility and performance have not yet been tested in this app on your phone. If a checkpoint fails, the run reports an error rather than silently switching to a shared model.</span></div>
 
     <div className="sectionTitle">Live agent-to-agent messages <span className="multiCount">{log.length} messages</span></div>
     {log.length === 0
