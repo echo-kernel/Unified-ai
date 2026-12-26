@@ -108,7 +108,7 @@ export class MultiBotEngine {
           inbox,
           cycle
         });
-        const route = body.match(/^TO:\\s*([a-z0-9_-]+|\\*)\\s*\\n/i);
+        const route = body.match(/^TO:\s*([a-z0-9_-]+|\*)\s*\n/i);
         const requestedPeer = route?.[1]?.toLowerCase();
         const recipient = requestedPeer === "*" || MULTIBOT_AGENTS.some(peer => peer.id === requestedPeer)
           ? (requestedPeer as string | "*")
