@@ -20,7 +20,6 @@ export default function MultiBotPanel() {
   const [baselineScore, setBaselineScore] = useState<number | null>(null);
   const [best, setBest] = useState<Candidate | null>(null);
   const [completed, setCompleted] = useState(0);
-  const stopRequested = useRef(false);
   const engineRef = useRef<MultiBotEngine | null>(null);
 
   async function runTeam() {
@@ -33,7 +32,6 @@ export default function MultiBotPanel() {
     setBaselineScore(null);
     setCompleted(0);
     setProgress(0);
-    stopRequested.current = false;
     setStatus("Loading local model…");
     try {
       const model = createBrowserModelAdapter({
@@ -49,22 +47,24 @@ export default function MultiBotPanel() {
       const baseline = await evaluateDesign(model, BASELINE_DESIGN);
       setBaselineScore(baseline.score);
 
+      const cycleBudget = Math.max(1, Math.min(5, Number(cycles) || 3));
       const engine = new MultiBotEngine({
         model,
         concurrency: 1,
-        maxCyclesPerRun: 1,
+        maxCyclesPerRun: cycleBudget,
         minImprovement: 0,
         benchmark: async (candidate) => {
           const evaluation = await evaluateDesign(model, candidate.artifact);
           return {
             score: evaluation.score,
             baselineScore: baseline.score,
-            notes: evaluation.notes + "\\nBaseline score: " + baseline.score + "/100."
+            notes: evaluation.notes + "\nBaseline score: " + baseline.score + "/100."
           };
         },
         onMessage: (message) => {
           setLog(current => [...current, message]);
           if (message.topic === "candidate-proposal") setProposal(message.body);
+          if (message.from === "benchmark") setCompleted(message.cycle);
           if (message.topic === "candidate-accepted") setStatus("Candidate passed the starter tests; retaining it for the next cycle.");
           else if (message.topic === "candidate-rejected") setStatus("Candidate did not beat baseline; keeping the best known version.");
           else if (message.from !== "benchmark") setStatus("Agents exchanging messages…");
@@ -72,19 +72,15 @@ export default function MultiBotPanel() {
       });
       engineRef.current = engine;
 
-      const cycleBudget = Math.max(1, Math.min(5, Number(cycles) || 3));
-      for (let cycle = 0; cycle < cycleBudget && !stopRequested.current; cycle++) {
-        const startingArtifact = engine.getBestCandidate()?.artifact || BASELINE_DESIGN;
-        setStatus("Improvement cycle " + (cycle + 1) + " of " + cycleBudget + "…");
-        await engine.run(problem.trim(), startingArtifact);
-        setCompleted(cycle + 1);
-        const currentBest = engine.getBestCandidate();
-        setBest(currentBest);
-        if (currentBest) setProposal(currentBest.artifact);
-      }
+      setStatus("Starting " + cycleBudget + " continuous improvement cycle(s)…");
+      const retained = await engine.run(problem.trim(), BASELINE_DESIGN);
+      const finishedCycles = engine.getTranscript().filter(message => message.from === "benchmark").length;
+      setCompleted(finishedCycles);
+      setBest(retained);
+      if (retained) setProposal(retained.artifact);
 
-      setStatus(stopRequested.current
-        ? "Stopped. Best benchmark-passing candidate retained."
+      setStatus(finishedCycles < cycleBudget
+        ? "Stopped after the current cycle. Best benchmark-passing candidate retained."
         : "Cycle budget completed. Best benchmark-passing candidate retained.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -96,7 +92,6 @@ export default function MultiBotPanel() {
   }
 
   function stopChain() {
-    stopRequested.current = true;
     engineRef.current?.stop();
     setStatus("Stop requested. The current model operation will finish first.");
   }
