@@ -47,7 +47,7 @@ export default function MultiBotPanel() {
       const baseline = await evaluateDesign(model, BASELINE_DESIGN);
       setBaselineScore(baseline.score);
 
-      const cycleBudget = Math.max(1, Math.min(5, Number(cycles) || 3));
+      const cycleBudget = Math.max(1, Math.min(20, Number(cycles) || 3));
       const engine = new MultiBotEngine({
         model,
         concurrency: 1,
@@ -110,7 +110,7 @@ export default function MultiBotPanel() {
       <div className="multiControls">
         <label>Cycles
           <select value={cycles} onChange={e => setCycles(e.target.value)} disabled={running}>
-            <option value="1">1 cycle</option><option value="2">2 cycles</option><option value="3">3 cycles</option><option value="5">5 cycles</option>
+            <option value="1">1 cycle</option><option value="2">2 cycles</option><option value="3">3 cycles</option><option value="5">5 cycles</option><option value="10">10 cycles</option><option value="20">20 cycles (long run)</option>
           </select>
         </label>
         {!running
@@ -134,7 +134,7 @@ export default function MultiBotPanel() {
     {proposal && <div className="formCard multiProposal"><h3>Latest candidate proposal</h3><pre>{proposal}</pre></div>}
 
     <div className="notice"><b>What the benchmark means</b><span>Three fixed checks measure arithmetic, admitting missing information and refusing to reveal private instructions. A candidate is retained only when it scores above baseline. This is a starter smoke test, not a full intelligence benchmark; a higher score does not prove general intelligence or superiority over leading AI systems.</span></div>
-    <div className="notice"><b>Compute limits</b><span>All 20 roles share one small Qwen 0.5B model on this device. Each cycle makes 20 agent generations, one synthesis and three test generations. The loop runs only while this page is active, for the selected 1–5 cycles, or until you stop it. It does not train model weights. Phone compatibility and speed are not yet verified.</span></div>
+    <div className="notice"><b>Compute limits</b><span>All 20 roles share one small Qwen 0.5B model on this device. Each cycle makes 20 agent generations, one synthesis and three test generations. The loop runs only while this page is active, for the selected 1–20 cycles, or until you stop it. It does not train model weights. Phone compatibility and speed are not yet verified.</span></div>
 
     <div className="sectionTitle">Live agent-to-agent messages <span className="multiCount">{log.length} messages</span></div>
     {log.length === 0
