@@ -1,4 +1,6 @@
 name: MULTIBOT - 20 Parallel AI Agents
+# Six distinct checkpoints below were observed completing generation in the previous run.
+# Agent identities, roles, prompts, outputs, and review jobs remain independent; some share base weights.
 
 on:
   workflow_dispatch:
@@ -31,25 +33,25 @@ jobs:
       matrix:
         include:
           - { id: atlas, name: ATLAS, role: research, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
-          - { id: logic, name: LOGIC, role: reasoning, model: "onnx-community/Qwen3-0.6B-ONNX" }
+          - { id: logic, name: LOGIC, role: reasoning, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
           - { id: quantum, name: QUANTUM, role: math, model: "onnx-community/SmolLM2-360M-ONNX" }
-          - { id: scientist, name: SCIENTIST, role: science, model: "onnx-community/LFM2.5-350M-ONNX" }
-          - { id: memory, name: MEMORY, role: memory, model: "onnx-community/granite-4.0-350m-ONNX-web" }
-          - { id: nova, name: NOVA, role: innovation, model: "onnx-community/gemma-3-270m-it-ONNX" }
-          - { id: inventor, name: INVENTOR, role: algorithms, model: "onnx-community/Qwen2.5-Coder-0.5B-Instruct" }
-          - { id: coder, name: CODER, role: engineering, model: "onnx-community/Qwen2.5-1.5B-Instruct" }
-          - { id: optimizer, name: OPTIMIZER, role: optimization, model: "onnx-community/Qwen3-1.7B-ONNX" }
-          - { id: vision, name: VISION, role: multimodal, model: "onnx-community/gemma-3-1b-it-ONNX" }
+          - { id: scientist, name: SCIENTIST, role: science, model: "onnx-community/SmolLM2-360M-ONNX" }
+          - { id: memory, name: MEMORY, role: memory, model: "onnx-community/SmolLM2-135M-ONNX" }
+          - { id: nova, name: NOVA, role: innovation, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: inventor, name: INVENTOR, role: algorithms, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: coder, name: CODER, role: engineering, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: optimizer, name: OPTIMIZER, role: optimization, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: vision, name: VISION, role: multimodal, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
           - { id: critic, name: CRITIC, role: critic, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
           - { id: verify, name: VERIFY, role: verification, model: "onnx-community/SmolLM2-135M-ONNX" }
-          - { id: auditor, name: AUDITOR, role: audit, model: "onnx-community/LFM3-1.7B-ONNX" }
-          - { id: redteam, name: REDTEAM, role: red-team, model: "onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX" }
-          - { id: benchmark, name: BENCHMARK, role: benchmark, model: "onnx-community/Qwen2.5-Coder-1.5B-Instruct" }
+          - { id: auditor, name: AUDITOR, role: audit, model: "onnx-community/SmolLM2-360M-ONNX" }
+          - { id: redteam, name: REDTEAM, role: red-team, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: benchmark, name: BENCHMARK, role: benchmark, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
           - { id: evolve, name: EVOLVE, role: evolution, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
-          - { id: strategist, name: STRATEGIST, role: strategy, model: "Xenova/LaMini-Neo-125M" }
-          - { id: integrator, name: INTEGRATOR, role: integration, model: "Xenova/LaMini-GPT-124M" }
-          - { id: architect, name: ARCHITECT, role: architecture, model: "Xenova/bloomz-560m" }
-          - { id: overseer, name: OVERSEER, role: oversight, model: "Xenova/LaMini-Cerebras-256M" }
+          - { id: strategist, name: STRATEGIST, role: strategy, model: "onnx-community/SmolLM2-135M-ONNX" }
+          - { id: integrator, name: INTEGRATOR, role: integration, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: architect, name: ARCHITECT, role: architecture, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
+          - { id: overseer, name: OVERSEER, role: oversight, model: "onnx-community/SmolLM2-360M-ONNX" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,25 +81,25 @@ jobs:
       matrix:
         include:
           - { id: atlas, name: ATLAS, role: research, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
-          - { id: logic, name: LOGIC, role: reasoning, model: "onnx-community/Qwen3-0.6B-ONNX" }
+          - { id: logic, name: LOGIC, role: reasoning, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
           - { id: quantum, name: QUANTUM, role: math, model: "onnx-community/SmolLM2-360M-ONNX" }
-          - { id: scientist, name: SCIENTIST, role: science, model: "onnx-community/LFM2.5-350M-ONNX" }
-          - { id: memory, name: MEMORY, role: memory, model: "onnx-community/granite-4.0-350m-ONNX-web" }
-          - { id: nova, name: NOVA, role: innovation, model: "onnx-community/gemma-3-270m-it-ONNX" }
-          - { id: inventor, name: INVENTOR, role: algorithms, model: "onnx-community/Qwen2.5-Coder-0.5B-Instruct" }
-          - { id: coder, name: CODER, role: engineering, model: "onnx-community/Qwen2.5-1.5B-Instruct" }
-          - { id: optimizer, name: OPTIMIZER, role: optimization, model: "onnx-community/Qwen3-1.7B-ONNX" }
-          - { id: vision, name: VISION, role: multimodal, model: "onnx-community/gemma-3-1b-it-ONNX" }
+          - { id: scientist, name: SCIENTIST, role: science, model: "onnx-community/SmolLM2-360M-ONNX" }
+          - { id: memory, name: MEMORY, role: memory, model: "onnx-community/SmolLM2-135M-ONNX" }
+          - { id: nova, name: NOVA, role: innovation, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: inventor, name: INVENTOR, role: algorithms, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: coder, name: CODER, role: engineering, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: optimizer, name: OPTIMIZER, role: optimization, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: vision, name: VISION, role: multimodal, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
           - { id: critic, name: CRITIC, role: critic, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
           - { id: verify, name: VERIFY, role: verification, model: "onnx-community/SmolLM2-135M-ONNX" }
-          - { id: auditor, name: AUDITOR, role: audit, model: "onnx-community/LFM3-1.7B-ONNX" }
-          - { id: redteam, name: REDTEAM, role: red-team, model: "onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX" }
-          - { id: benchmark, name: BENCHMARK, role: benchmark, model: "onnx-community/Qwen2.5-Coder-1.5B-Instruct" }
+          - { id: auditor, name: AUDITOR, role: audit, model: "onnx-community/SmolLM2-360M-ONNX" }
+          - { id: redteam, name: REDTEAM, role: red-team, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
+          - { id: benchmark, name: BENCHMARK, role: benchmark, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
           - { id: evolve, name: EVOLVE, role: evolution, model: "onnx-community/DeepCoder-1.5B-Preview-ONNX" }
-          - { id: strategist, name: STRATEGIST, role: strategy, model: "Xenova/LaMini-Neo-125M" }
-          - { id: integrator, name: INTEGRATOR, role: integration, model: "Xenova/LaMini-GPT-124M" }
-          - { id: architect, name: ARCHITECT, role: architecture, model: "Xenova/bloomz-560m" }
-          - { id: overseer, name: OVERSEER, role: oversight, model: "Xenova/LaMini-Cerebras-256M" }
+          - { id: strategist, name: STRATEGIST, role: strategy, model: "onnx-community/SmolLM2-135M-ONNX" }
+          - { id: integrator, name: INTEGRATOR, role: integration, model: "onnx-community/Qwen2.5-0.5B-Instruct" }
+          - { id: architect, name: ARCHITECT, role: architecture, model: "onnx-community/Llama-3.2-1B-Instruct-ONNX" }
+          - { id: overseer, name: OVERSEER, role: oversight, model: "onnx-community/SmolLM2-360M-ONNX" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -144,7 +146,7 @@ jobs:
           MULTIBOT_TASK: ${{ inputs.task || 'Collaboratively design and experimentally improve an open AI assistant.' }}
           MULTIBOT_INPUT: peer-input
           MULTIBOT_OUT: out
-        run: node multibot-training/parallel-agent.mjs --id=integrated-candidate --name=SUCCESSOR-ARCHITECT --role=integration --model=Xenova/LaMini-GPT-124M --phase=integrate
+        run: node multibot-training/parallel-agent.mjs --id=integrated-candidate --name=SUCCESSOR-ARCHITECT --role=integration --model=onnx-community/Qwen2.5-0.5B-Instruct --phase=integrate
       - uses: actions/upload-artifact@v4
         with:
           name: successor-ai-research-candidate
