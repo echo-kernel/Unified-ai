@@ -56,16 +56,18 @@ export function createBrowserModelAdapter(options: BrowserModelOptions = {}): Mo
       }
       const generator = await loadGenerator(options);
       const prompt = [
-        `<|system|>You are ${agent.name}, specialist in ${agent.role}. ${agent.instruction} Be truthful, identify uncertainty, and never invent test results.</|system|>`,
-        `<|user|>Cycle: ${cycle}\n\nTask:\n${task}\n\nShared peer context:\n${sharedContext || "None"}\n\nInbox:\n${inbox.map(m => `[${m.from} -> ${m.to}] ${m.topic}: ${m.body}`).join("\n\n") || "Empty"}\n\nRespond with concrete, testable work.</|user|>`,
-        "<|assistant|>"
+        `<|im_start|>system\nYou are ${agent.name}, specialist in ${agent.role}. ${agent.instruction} Be truthful, identify uncertainty, and never invent test results.<|im_end|>`,
+        `<|im_start|>user\nCycle: ${cycle}\n\nTask:\n${task}\n\nShared peer context:\n${sharedContext || "None"}\n\nInbox:\n${inbox.map(m => `[${m.from} -> ${m.to}] ${m.topic}: ${m.body}`).join("\n\n") || "Empty"}\n\nRespond with concrete, testable work.<|im_end|>`,
+        "<|im_start|>assistant\n"
       ].join("\n");
       const result = await generator(prompt, {
         max_new_tokens: 256,
         do_sample: false,
         return_full_text: false
       });
-      const generated = Array.isArray(result) ? result[0]?.generated_text : result?.generated_text;
+      const generatedValue = Array.isArray(result) ? result[0]?.generated_text : result?.generated_text;
+      const generated = typeof generatedValue === "string" ? generatedValue :
+        Array.isArray(generatedValue) ? generatedValue.map((part: any) => part?.text || "").join("") : "";
       if (typeof generated !== "string" || !generated.trim()) {
         throw new Error("The local browser model returned no text.");
       }
