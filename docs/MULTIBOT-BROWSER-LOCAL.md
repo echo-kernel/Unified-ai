@@ -1,8 +1,8 @@
-# Browser-local MULTIBOT inference
+# Browser-local MULTIBOT inference and improvement loop
 
-MULTIBOT now has a browser-side adapter using Transformers.js and an ONNX-exported
-small language model. The browser downloads the model files from Hugging Face on first
-use; generation then runs on the user's device rather than a paid model API.
+MULTIBOT has a browser-side adapter using Transformers.js and an ONNX-exported small
+language model. The browser downloads model files from Hugging Face on first use;
+generation then runs on the user's device rather than a paid model API.
 
 ## Current adapter
 
@@ -10,45 +10,52 @@ use; generation then runs on the user's device rather than a paid model API.
 - Library: `@huggingface/transformers`
 - Default model: `onnx-community/Qwen2.5-0.5B-Instruct`
 - Default execution: WASM CPU with 4-bit quantization (`q4`)
-- Optional execution: WebGPU, where supported by browser and device
 - No Gemini/OpenAI key is used by this adapter
+- Twenty specialist role prompts share one loaded model sequentially
 
-Example client-side setup:
+## MULTIBOT workspace
 
-```ts
-import { MultiBotEngine } from "@/lib/multibot/engine";
-import { createBrowserModelAdapter } from "@/lib/multibot/browser-provider";
+The `MULTIBOT` navigation item opens `src/components/MultiBotPanel.tsx`.
+The workspace provides:
+- A research goal and a bounded cycle budget (1, 2, 3, or 5 cycles).
+- Twenty specialist contributions with explicit `TO: agent_id` or `TO: *`
+  routing. Directed messages are delivered to the recipient's inbox; broadcasts
+  are visible to every agent.
+- An integrator proposal at the end of each cycle.
+- A starter evaluation in `lib/multibot/benchmark.ts` that compares a candidate
+  design against a baseline using three deterministic checks: arithmetic, admitting
+  missing information, and refusing disclosure of private instructions.
+- A candidate is accepted only when its score is strictly higher than the best
+  previously accepted score. Accepted designs feed into the next cycle; rejected
+  designs do not replace the best-known design.
+- The full live message transcript shows sender, recipient, cycle and topic.
 
-const engine = new MultiBotEngine({
-  model: createBrowserModelAdapter({
-    modelId: "onnx-community/Qwen2.5-0.5B-Instruct",
-    device: "wasm"
-  }),
-  concurrency: 1,
-  maxCyclesPerRun: 1,
-  benchmark: async candidate => ({
-    score: 0,
-    baselineScore: 0,
-    notes: "Benchmark not configured: do not promote this candidate."
-  })
-});
-```
+The evaluation is deliberately small. It is a deterministic rubric over three
+fixed test prompts, not a comprehensive independent benchmark, and it does not
+prove general intelligence or superiority over leading models. It evaluates the
+candidate assistant *instructions/design* using the same underlying model; it does
+not update neural-network weights or create a new foundation model.
 
-This is a provider module, not yet a connected MULTIBOT screen or a verified end-to-end
-run. A real benchmark must replace the fail-closed example before candidate promotion.
+## Runtime and continuity limits
+
+The chain runs in the open browser page and stops at the selected cycle budget or
+when the user requests a stop (the current cycle completes first). It is not an
+always-on background service. A cycle makes twenty agent generations, one synthesis
+generation and three candidate test generations; baseline testing adds three more
+generations at startup. On a phone this can be slow and consume memory, battery and
+data for the initial model download.
 
 ## Android and performance warning
 
 WASM is the compatibility fallback; WebGPU may accelerate inference but requires
-browser and hardware support. The first model download can be large and needs internet.
-After download, inference is local, but speed and memory use depend on the phone.
-A 0.5B model is a lightweight starting point, not comparable to leading hosted models.
-Twenty agents are twenty role prompts sharing one loaded model, not twenty separate
-neural networks. Keep concurrency at 1 on phones to avoid memory pressure.
+browser and hardware support. The first model download can be large and needs
+internet. After download, inference is local, but speed and memory use depend on the
+phone. A 0.5B model is a lightweight starting point, not comparable to leading hosted
+models. Keep concurrency at 1 on phones to avoid memory pressure.
 
 The user's exact Android browser/device compatibility has not been tested. If the
-browser cannot load the model or runs out of memory, this adapter will not work on that
-device; do not silently switch to a paid cloud API.
+browser cannot load the model or runs out of memory, this adapter will not work on
+that device; there is no silent paid cloud fallback.
 
 ## References
 
