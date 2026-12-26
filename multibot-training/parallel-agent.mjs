@@ -69,25 +69,39 @@ PEER PROPOSALS:
 ${peers.map(p => `\n### ${p.name} [${p.id}]\n${p.output}`).join("\n").slice(0, 24000)}
 Return a structured review with: replies, agreement, disagreements, ranked ideas, and one recommendation. Under 600 words.`;
 } else if (phase === "integrate") {
-  const inputDir = process.env.MULTIBOT_INPUT || "peer-input";
-  const files = (await fs.readdir(inputDir)).filter(f => f.endsWith(".json"));
-  if (files.length !== 20) throw new Error(`Expected 20 peer-review files, found ${files.length}`);
+  const reviewDir = process.env.MULTIBOT_INPUT || "review-input";
+  const contributionDir = process.env.MULTIBOT_CONTRIBUTIONS || "contribution-input";
+  const reviewFiles = (await fs.readdir(reviewDir)).filter(f => f.endsWith(".json"));
+  const contributionFiles = (await fs.readdir(contributionDir)).filter(f => f.endsWith(".json"));
+  if (contributionFiles.length !== 20) throw new Error(`Expected all 20 contribution files, found ${contributionFiles.length}`);
+  if (reviewFiles.length < 1 || reviewFiles.length > 20) throw new Error(`Expected 1–20 available peer reviews, found ${reviewFiles.length}`);
+  const contributions = [];
+  for (const file of contributionFiles) contributions.push(JSON.parse(await fs.readFile(path.join(contributionDir, file), "utf8")));
   const reviews = [];
-  for (const file of files) reviews.push(JSON.parse(await fs.readFile(path.join(inputDir, file), "utf8")));
-  prompt = `You are the integration agent. Combine the 20-agent collaboration into a candidate successor-AI research plan.
+  for (const file of reviewFiles) reviews.push(JSON.parse(await fs.readFile(path.join(reviewDir, file), "utf8")));
+  const expectedIds = ["atlas","logic","quantum","scientist","memory","nova","inventor","coder","optimizer","vision","critic","verify","auditor","redteam","benchmark","evolve","strategist","integrator","architect","overseer"];
+  const receivedReviewIds = new Set(reviews.map(item => item.id));
+  const missingReviews = expectedIds.filter(agentId => !receivedReviewIds.has(agentId));
+  prompt = `You are the integration agent. Combine all 20 original contributions and every available peer review into a candidate successor-AI research plan.
 MISSION: ${task}
-REVIEWS:
-${reviews.map(p => `\n### ${p.name} [${p.id}]\n${p.output}`).join("\n").slice(0, 30000)}
+INPUT STATUS: all 20 contributions are present; ${reviews.length} of 20 peer reviews are available. Missing review IDs: ${missingReviews.length ? missingReviews.join(", ") : "none"}.
+ALL ORIGINAL CONTRIBUTIONS:
+${contributions.map(p => `\n### ${p.name} [${p.id}]\n${p.output}`).join("\n").slice(0, 22000)}
+AVAILABLE PEER REVIEWS:
+${reviews.map(p => `\n### ${p.name} [${p.id}]\n${p.output}`).join("\n").slice(0, 18000)}
+Do not treat missing reviews as agreement. Explicitly flag the missing reviews and lower confidence where appropriate.
 Output:
 - candidate model/system design
 - prioritized implementation steps
+- strongest points and disagreements from available reviews
 - training-data requirements and data quality controls
 - actual training method and compute estimate (state unknowns)
 - independent held-out benchmark plan
 - safety/privacy checks
 - measurable acceptance/rejection criteria
-- unresolved disagreements
+- unresolved disagreements and missing-review limitations
 Do not claim any model weights were trained. This workflow creates a research candidate, not a trained successor model.`;
+}
 } else {
   throw new Error(`Unknown phase: ${phase}`);
 }
