@@ -1,0 +1,156 @@
+import { MULTIBOT_AGENTS, type AgentDefinition } from "./agents";
+
+export type Message = {
+  id: string;
+  from: string;
+  to: string | "*";
+  topic: string;
+  body: string;
+  cycle: number;
+  createdAt: string;
+};
+
+export type ModelAdapter = {
+  /** Calls a separately configured model. Keep provider keys on the server. */
+  generate(input: {
+    agent: AgentDefinition;
+    task: string;
+    sharedContext: string;
+    inbox: Message[];
+    cycle: number;
+  }): Promise<string>;
+};
+
+export type Candidate = {
+  version: number;
+  summary: string;
+  artifact: string;
+  benchmarkScore: number;
+  baselineScore: number;
+  accepted: boolean;
+  rationale: string;
+};
+
+export type Benchmark = (candidate: Candidate) => Promise<{
+  score: number;
+  baselineScore: number;
+  notes: string;
+}>;
+
+export type EngineOptions = {
+  model: ModelAdapter;
+  benchmark: Benchmark;
+  /** Max parallel model calls per wave; 20 agents do not require 380 live sockets. */
+  concurrency?: number;
+  /** Stop runaway token/cost usage. This is a safety budget, not a collaboration-round limit. */
+  maxCyclesPerRun?: number;
+  minImprovement?: number;
+  onMessage?: (message: Message) => void | Promise<void>;
+};
+
+const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await fn(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+/**
+ * Runs collaborative improvement cycles. Agents receive the shared transcript and
+ * can address messages to any peer or broadcast to everyone. The caller supplies
+ * real model adapters and a real benchmark; this module does not pretend that
+ * role prompts alone create 20 independent foundation models.
+ */
+export class MultiBotEngine {
+  private messages: Message[] = [];
+  private best: Candidate | null = null;
+  private stopped = false;
+
+  constructor(private readonly options: EngineOptions) {}
+
+  stop() { this.stopped = true; }
+  getTranscript() { return [...this.messages]; }
+  getBestCandidate() { return this.best; }
+
+  private async publish(from: string, to: string | "*", topic: string, body: string, cycle: number) {
+    const message: Message = { id: makeId(), from, to, topic, body, cycle, createdAt: new Date().toISOString() };
+    this.messages.push(message);
+    await this.options.onMessage?.(message);
+    return message;
+  }
+
+  async run(problem: string, initialArtifact = "No candidate architecture yet. Propose a minimal testable baseline."): Promise<Candidate | null> {
+    this.stopped = false;
+    const maxCycles = this.options.maxCyclesPerRun ?? 3;
+    const concurrency = this.options.concurrency ?? 5;
+    const minImprovement = this.options.minImprovement ?? 0.01;
+    let artifact = initialArtifact;
+
+    for (let cycle = 1; cycle <= maxCycles && !this.stopped; cycle++) {
+      const sharedContext = this.messages.slice(-100)
+        .map(m => `[${m.from} -> ${m.to}] ${m.topic}: ${m.body}`).join("\n");
+
+      const contributions = await mapLimit(MULTIBOT_AGENTS, concurrency, async agent => {
+        const inbox = this.messages.filter(m => m.to === agent.id || m.to === "*").slice(-30);
+        const body = await this.options.model.generate({
+          agent,
+          task: `Problem: ${problem}\nCurrent candidate: ${artifact}\nProduce a concrete contribution. Include assumptions, evidence needed, risks, and a test. You may address any agent by naming them in your message.`,
+          sharedContext,
+          inbox,
+          cycle
+        });
+        await this.publish(agent.id, "*", `cycle-${cycle}-contribution`, body, cycle);
+        return { agent, body };
+      });
+
+      const synthesis = await this.options.model.generate({
+        agent: MULTIBOT_AGENTS.find(a => a.id === "integrator")!,
+        task: `Integrate these 20 agent contributions into one improved candidate. Preserve unresolved disagreements. Return a concise summary, the full proposed artifact, and testable changes.\nProblem: ${problem}\nCurrent candidate: ${artifact}\nContributions:\n${contributions.map(c => `## ${c.agent.name}\n${c.body}`).join("\n")}`,
+        sharedContext: this.messages.slice(-100).map(m => m.body).join("\n"),
+        inbox: [],
+        cycle
+      });
+
+      const evaluation = await this.options.benchmark({
+        version: cycle,
+        summary: `Candidate from cycle ${cycle}`,
+        artifact: synthesis,
+        benchmarkScore: 0,
+        baselineScore: this.best?.benchmarkScore ?? 0,
+        accepted: false,
+        rationale: "Awaiting benchmark"
+      });
+
+      const previousScore = this.best?.benchmarkScore ?? evaluation.baselineScore;
+      const accepted = evaluation.score > previousScore + minImprovement;
+      const candidate: Candidate = {
+        version: cycle,
+        summary: `Candidate from cycle ${cycle}`,
+        artifact: synthesis,
+        benchmarkScore: evaluation.score,
+        baselineScore: previousScore,
+        accepted,
+        rationale: evaluation.notes
+      };
+
+      await this.publish("benchmark", "*", accepted ? "candidate-accepted" : "candidate-rejected",
+        `Score: ${evaluation.score}; previous: ${previousScore}; accepted: ${accepted}. ${evaluation.notes}`, cycle);
+
+      if (accepted) {
+        this.best = candidate;
+        artifact = candidate.artifact;
+      }
+      // Rejected candidates never replace the best-known version.
+    }
+    return this.best;
+  }
+}
