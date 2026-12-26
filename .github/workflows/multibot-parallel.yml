@@ -9,12 +9,6 @@ on:
         description: "Research task for the 20 agents"
         required: false
         default: "Collaboratively design and experimentally improve an open AI assistant."
-  schedule:
-    - cron: "17 */6 * * *"
-  push:
-    paths:
-      - "multibot-training/**"
-      - ".github/workflows/multibot-parallel.yml"
 
 permissions:
   contents: read
