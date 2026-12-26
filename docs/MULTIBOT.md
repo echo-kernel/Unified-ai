@@ -1,35 +1,36 @@
 # MULTIBOT AI Lab
 
-MULTIBOT is a 20-agent collaborative research engine intended to investigate and test improvements to AI systems.
+MULTIBOT is a 20-agent collaborative AI research prototype. Every agent has a distinct pretrained checkpoint ID, a separate within-run memory, and an independent message identity.
 
-## Agents
+## Independent models
 
-The 20 role definitions live in `lib/multibot/agents.ts`: ATLAS, LOGIC, QUANTUM, SCIENTIST, MEMORY, NOVA, INVENTOR, CODER, OPTIMIZER, VISION, CRITIC, VERIFY, AUDITOR, REDTEAM, BENCHMARK, EVOLVE, STRATEGIST, INTEGRATOR, ARCHITECT, and OVERSEER.
+The checkpoint assignments are declared in `lib/multibot/agents.ts`. The application verifies that all 20 IDs are unique before starting. Transformers.js loads the assigned checkpoint for each agent; the adapter never silently substitutes a shared model if loading fails.
 
-Roles are instructions, not claims of 20 distinct foundation models. Configure independent providers/models in a server-side `ModelAdapter` to obtain genuinely separate model calls.
+The roster currently uses small and medium public Transformers.js / ONNX checkpoints from Hugging Face. These are not equally capable, and some are base or older compact models. A unique checkpoint means distinct pretrained weights, not 20 newly trained frontier models. Checkpoint availability, quantization compatibility, and runtime compatibility still need an end-to-end test in this app.
 
-## Collaboration model
+## Collaboration and improvement loop
 
-- Agents publish messages to a shared bus and can address any peer or broadcast.
-- Each cycle gives agents the shared transcript and their inbox.
-- The integrator proposes a candidate from the agents' contributions.
-- A caller-supplied benchmark evaluates the candidate.
-- A candidate replaces the best-known candidate only when it beats the previous score by the configured margin.
-- Rejected candidates remain out of the active version.
+- Each agent has a separate model checkpoint and private memory for the current run.
+- Agents exchange routed messages or broadcast to the team.
+- The integrator combines contributions while preserving disagreements.
+- A candidate is tested against fixed starter checks.
+- Only a candidate scoring above the previous retained candidate is kept.
+- Rejected candidates do not replace the best-known candidate.
 
-The initial engine uses bounded parallelism to avoid launching 20 expensive calls at once. Increase concurrency only after measuring provider rate limits and cost.
+The browser adapter loads one checkpoint at a time and the engine uses sequential execution by default. This reduces simultaneous memory pressure, but it does not guarantee immediate reclamation of all WASM/native memory. Browser-cached model files can accumulate. A full cycle may download 20 model checkpoints and use substantial storage, data, and time.
 
-## Safety and honest limits
+## What it does not do yet
 
-- The engine is a library foundation, not yet a connected user interface or a deployed autonomous service.
-- No provider API keys belong in client code or Git history.
-- Set explicit per-run cycle, token, time, and spend budgets in the application layer.
-- Benchmark data must be held out from agent prompts to reduce benchmark overfitting.
-- Keep human approval before deploying code, changing production prompts, publishing, or spending money.
-- Run generated code in isolated sandboxes with restricted network and filesystem access.
-- Store experiment provenance, model IDs, prompt versions, benchmark versions, and results.
-- Improvement is not guaranteed. A candidate is accepted only when reproducible evaluation shows a meaningful gain without unacceptable regressions.
+- It does not train or fine-tune model weights.
+- Agent memory is isolated per agent during a run; it is not yet durable across page reloads or separate runs.
+- The candidate is a proposed design/policy artifact, not a newly trained neural network.
+- The starter benchmark is not a comprehensive intelligence evaluation and cannot establish that MULTIBOT is more capable than leading AI systems.
+- No background autonomous operation is provided; the page must remain open and the user controls the run.
 
-## Integration status
+## Safety, evidence and next steps
 
-This first commit adds role definitions and a provider-agnostic engine. The Next.js API route, provider adapters, durable database, UI, real benchmark suite, and deployment workflow still need implementation and testing.
+- Keep provider keys server-side if remote providers are added.
+- Add a held-out benchmark suite, independent evaluator models, provenance records, and reproducible comparisons before making performance claims.
+- Run generated code in an isolated sandbox with restricted network and filesystem access.
+- Require human approval before deploying generated code, changing production settings, or spending money.
+- Improvement is not guaranteed. Retain a candidate only after reproducible evaluation shows a real gain without unacceptable regressions.
