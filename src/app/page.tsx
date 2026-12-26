@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import MultiBotPanel from "@/components/MultiBotPanel";
 
 type QuizQuestion = { question: string; options: string[]; correctIndex: number; explanation: string };
 type QuizData = { title: string; questions: QuizQuestion[]; currentIndex: number; selectedIndex: number | null; submitted: boolean; score: number };
@@ -16,11 +17,12 @@ function normalizeMathDelimiters(value: string) {
     .replace(/\\\[([\s\S]*?)\\\]/g, (_match, formula) => "$$" + formula + "$$")
     .replace(/\\\(([\s\S]*?)\\\)/g, (_match, formula) => "$" + formula + "$");
 }
-type Section = "chat" | "explore" | "gems" | "library" | "plugins" | "activity" | "settings" | "image" | "canvas";
+type Section = "chat" | "explore" | "gems" | "library" | "plugins" | "activity" | "settings" | "image" | "canvas" | "multibot";
 
 const nav: { id: Section; label: string; icon: string }[] = [
   { id: "chat", label: "Chat", icon: "◫" },
   { id: "explore", label: "Explore", icon: "✧" },
+  { id: "multibot", label: "MULTIBOT", icon: "◎" },
   { id: "gems", label: "Gems", icon: "◇" },
   { id: "image", label: "Image studio", icon: "▧" },
   { id: "canvas", label: "Canvas", icon: "▱" },
@@ -312,6 +314,8 @@ export default function Home() {
         </div>
         <div className="composerWrap"><div className="composer"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Ask Unified AI" rows={2}/><div className="composerTools"><div className="composerLeft"><button className="composerIcon" aria-label="Open tools and uploads" onClick={()=>setToolsOpen(v=>!v)}>＋</button>{toolsOpen&&<div className="toolsPopover"><b>Tools</b><button onClick={()=>{setCalculatorOpen(true);setToolsOpen(false);}}>🧮 Open calculator</button><button onClick={()=>{setInput("Create an interactive-style quiz for me on this topic. Ask one question at a time, wait for my answer, then score it and explain the solution. Topic: ");setToolsOpen(false);}}>☑ Start a quiz</button><button onClick={()=>{setInput("Generate a polished PDF about ");setToolsOpen(false);}}>▤ Generate PDF</button><button onClick={()=>{setInput("Build a responsive HTML website for ");setToolsOpen(false);}}>▱ Create website</button><button onClick={()=>{setSection("image");setToolsOpen(false);}}>✧ Create image</button><button onClick={()=>{setSection("canvas");setToolsOpen(false);}}>▧ Open Canvas</button><button onClick={()=>{setSection("plugins");setToolsOpen(false);}}>⌘ Plugins</button></div>}<button className="composerTextTool" onClick={()=>setCalculatorOpen(v=>!v)}>🧮 Calculator</button><button className="composerTextTool" onClick={()=>{setInput("Start a one-question-at-a-time quiz on: ");}}>Quiz</button><button className="composerTextTool" onClick={()=>setSection("explore")}>Tools</button></div><div className="composerRight"><button className="composerIcon micIcon" title="Voice input is not connected yet" onClick={()=>setInput(v=>v)}>♩</button><button className={busy?"sendButton stopButton":"sendButton"} onClick={()=>busy?stopResponse():void send()} disabled={!busy&&!input.trim()} aria-label={busy?"Stop generating":"Send message"} title={busy?"Stop generating":"Send message"}>{busy?"■":"↑"}</button></div></div></div><small>{saveStatus} · AI can make mistakes. Verify important information.</small></div>
       </div>}
+
+      {section==="multibot" && <MultiBotPanel />}
 
       {section==="explore" && <div className="pageContent"><div className="pageHeading"><div className="eyebrow">DISCOVER</div><h1>Explore</h1><p>Choose a workspace to get started with a focused assistant.</p></div><div className="featureGrid">{exploreItems.map(item=><button className="featureCard" key={item.title} onClick={()=>{setInput(item.prompt);setSection("chat");}}><span className="featureIcon">{item.icon}</span><h3>{item.title}</h3><p>{item.desc}</p><span className="cardArrow">Start a chat ↗</span></button>)}</div><div className="notice"><b>More capabilities are being added.</b><span>Image generation, live web research, voice and additional media tools require their own supported integrations.</span></div></div>}
 
