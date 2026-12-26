@@ -1,61 +1,25 @@
 # MULTIBOT: free-first model setup
 
-MULTIBOT must not require a paid API. The first no-API-key provider adapter uses
-[Ollama](https://ollama.com/) to run an open model on a machine you control.
+MULTIBOT's browser-local implementation does not require a paid model API or provider key. It downloads public ONNX checkpoints from Hugging Face and runs inference on the user's device through Transformers.js.
 
-## Local Ollama setup
+## Independent model roster
 
-1. Install Ollama on a supported computer/server: https://ollama.com/
-2. Download a model, for example: `ollama pull qwen2.5:3b`
-3. Start Ollama and make sure its local API is reachable at
-   `http://127.0.0.1:11434`.
-4. In a server-side integration, create the adapter:
+The 20 assignments are defined in `lib/multibot/agents.ts`. Each agent has a unique model checkpoint ID and separate within-run memory. The application checks that all 20 checkpoint IDs are unique before starting. If an assigned checkpoint fails to load, the run reports the error; it does not substitute a shared model.
 
-```ts
-import { MultiBotEngine } from "@/lib/multibot/engine";
-import { createOllamaAdapter } from "@/lib/multibot/providers";
+## Compute and data costs
 
-const engine = new MultiBotEngine({
-  model: createOllamaAdapter({
-    baseUrl: process.env.OLLAMA_BASE_URL,
-    model: process.env.OLLAMA_MODEL || "qwen2.5:3b"
-  }),
-  concurrency: 2,
-  maxCyclesPerRun: 1,
-  benchmark: async candidate => {
-    // Replace with a real, repeatable benchmark before accepting improvements.
-    return { score: 0, baselineScore: 0, notes: "Benchmark not configured; no promotion." };
-  }
-});
-```
+- No per-request model API charge is required for browser-local inference.
+- The phone supplies CPU/GPU, RAM, storage, battery and network.
+- A full cycle may download up to 20 different model checkpoints. Total size varies by checkpoint and quantization and may be several gigabytes.
+- Checkpoints are loaded sequentially to reduce simultaneous memory pressure, but the browser/runtime controls when native/WASM memory is reclaimed.
+- Model files may remain in browser cache.
+- Small checkpoints vary widely in capability; unique weights do not mean frontier-level intelligence.
+- This is not unlimited free cloud compute. A remote host or paid inference service would introduce separate availability, quota, and cost constraints.
 
-Add these server environment variables if needed:
+## Hosting limitation
 
-- `OLLAMA_BASE_URL=http://127.0.0.1:11434`
-- `OLLAMA_MODEL=qwen2.5:3b`
+The browser-local adapter runs on the device opening Unified-AI. A server-hosted provider is a separate deployment path. Never put provider secrets in browser code or expose an unauthenticated model server publicly.
 
-No Gemini or OpenAI key is needed for this adapter. Local inference has no per-request
-API charge, but uses the host machine's RAM, CPU/GPU, electricity and storage.
+## Honest limits
 
-## Critical hosting limitation
-
-The Next.js server makes the Ollama request. If Unified-AI is deployed on Vercel,
-`127.0.0.1` points to the Vercel server, not the user's phone. Ollama running on a
-different device must be reachable from the server over a secure network tunnel or
-private network; do not expose Ollama's unauthenticated port publicly.
-
-This adapter is therefore a local/server-hosted option, not yet a phone-only solution.
-For Android-only use, a separate browser-local inference adapter (WebGPU/WebAssembly)
-must be built and tested on the actual phone. Model download size, memory use, speed,
-and browser support vary. Do not assume 20 agents means 20 separate model downloads:
-the same local model can serve all 20 specialist roles, sequentially or with low
-concurrency.
-
-## Cost and quality truth
-
-- This avoids paid model APIs when run on hardware you control.
-- It is not unlimited free cloud compute: your device supplies the compute.
-- Small local models can be substantially weaker than leading hosted models.
-- A free hosted inference tier may be added as an optional provider, but quotas,
-  availability and terms can change. It must never silently fall back to paid usage.
-- No candidate should be called an improvement until a genuine benchmark shows it.
+The current loop exchanges messages, creates a candidate design artifact and evaluates it with a small starter benchmark. It does not fine-tune model weights or guarantee a more capable AI. Device compatibility, all checkpoint downloads, memory reclamation, and performance still require end-to-end testing on the target phone.
