@@ -18,7 +18,8 @@
     "rehype-katex": "^7.0.1",
     "react-markdown": "^9.1.0",
     "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "@huggingface/transformers": "^3.8.1"
   },
   "devDependencies": {
     "@types/node": "^22.7.4",
