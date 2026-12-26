@@ -4,7 +4,6 @@ import type { AgentDefinition } from "./agents";
 import type { ModelAdapter } from "./engine";
 
 export type BrowserModelOptions = {
-  modelId?: string;
   /** WASM works on more devices; WebGPU can be faster but needs browser/GPU support. */
   device?: "wasm" | "webgpu";
   onProgress?: (progress: { status?: string; progress?: number; file?: string }) => void;
@@ -12,20 +11,22 @@ export type BrowserModelOptions = {
 
 type TextGenerator = (prompt: string, options?: Record<string, unknown>) => Promise<any>;
 
-let cachedKey = "";
-let cachedGenerator: Promise<TextGenerator> | null = null;
+// One active model at a time: each agent loads its own checkpoint sequentially.
+// Model files may remain in the browser's HTTP cache, but model sessions are not shared.
+let activeModelId = "";
+let activeGenerator: Promise<TextGenerator> | null = null;
 
-async function loadGenerator(options: BrowserModelOptions): Promise<TextGenerator> {
-  const modelId = options.modelId || "onnx-community/Qwen2.5-0.5B-Instruct";
-  const device = options.device || "wasm";
-  const key = modelId + "|" + device;
-  if (cachedGenerator && cachedKey === key) return cachedGenerator;
+async function loadGenerator(modelId: string, options: BrowserModelOptions): Promise<TextGenerator> {
+  if (activeGenerator && activeModelId === modelId) return activeGenerator;
 
-  cachedKey = key;
-  cachedGenerator = (async () => {
+  // Drop the previous pipeline reference before loading the next checkpoint.
+  // Actual native/WASM memory reclamation is controlled by the runtime/browser.
+  activeGenerator = null;
+  activeModelId = modelId;
+  activeGenerator = (async () => {
     const { pipeline } = await import("@huggingface/transformers");
     const generator = await pipeline("text-generation", modelId, {
-      device,
+      device: options.device || "wasm",
       dtype: "q4",
       progress_callback: options.onProgress
     } as any);
@@ -33,31 +34,31 @@ async function loadGenerator(options: BrowserModelOptions): Promise<TextGenerato
   })();
 
   try {
-    return await cachedGenerator;
+    return await activeGenerator;
   } catch (error) {
-    cachedGenerator = null;
-    cachedKey = "";
-    throw error;
+    activeGenerator = null;
+    activeModelId = "";
+    throw new Error(`Could not load this agent's own checkpoint (${modelId}): ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
- * Browser-local adapter. Model files are downloaded from Hugging Face on first use
- * and cached by the browser where supported. Inference runs on the user's device.
- *
- * Use concurrency: 1 with MultiBotEngine so 20 specialist roles share one loaded
- * model sequentially instead of attempting 20 simultaneous copies.
+ * Every agent selects its own modelId from agents.ts. There is deliberately no
+ * fallback to a shared model: a failed checkpoint fails that agent visibly.
+ * Keep engine concurrency at 1 on phones to avoid simultaneous model sessions.
  */
 export function createBrowserModelAdapter(options: BrowserModelOptions = {}): ModelAdapter {
   return {
-    async generate({ agent, task, sharedContext, inbox, cycle }) {
+    async generate({ agent, task, sharedContext, inbox, cycle, agentMemory }) {
       if (typeof window === "undefined") {
         throw new Error("Browser model adapter can only run in a browser.");
       }
-      const generator = await loadGenerator(options);
+      const modelId = agent.modelId;
+      if (!modelId) throw new Error(`Agent ${agent.id} has no independent model checkpoint configured.`);
+      const generator = await loadGenerator(modelId, options);
       const prompt = [
-        `<|im_start|>system\nYou are ${agent.name}, specialist in ${agent.role}. ${agent.instruction} Be truthful, identify uncertainty, and never invent test results.<|im_end|>`,
-        `<|im_start|>user\nCycle: ${cycle}\n\nTask:\n${task}\n\nShared peer context:\n${sharedContext || "None"}\n\nInbox:\n${inbox.map(m => `[${m.from} -> ${m.to}] ${m.topic}: ${m.body}`).join("\n\n") || "Empty"}\n\nRespond with concrete, testable work.<|im_end|>`,
+        `<|im_start|>system\nYou are ${agent.name}, an independent AI agent using checkpoint ${modelId}. Your specialist role is ${agent.role}. ${agent.instruction} Be truthful, identify uncertainty, and never invent test results. You have your own persistent-within-this-run memory; do not claim to be another agent.<|im_end|>`,
+        `<|im_start|>user\nCycle: ${cycle}\n\nYour private agent memory:\n${agentMemory || "No saved memory yet."}\n\nTask:\n${task}\n\nShared peer context:\n${sharedContext || "None"}\n\nInbox:\n${inbox.map(m => `[${m.from} -> ${m.to}] ${m.topic}: ${m.body}`).join("\n\n") || "Empty"}\n\nRespond with concrete, testable work.<|im_end|>`,
         "<|im_start|>assistant\n"
       ].join("\n");
       const result = await generator(prompt, {
@@ -69,7 +70,7 @@ export function createBrowserModelAdapter(options: BrowserModelOptions = {}): Mo
       const generated = typeof generatedValue === "string" ? generatedValue :
         Array.isArray(generatedValue) ? generatedValue.map((part: any) => part?.text || "").join("") : "";
       if (typeof generated !== "string" || !generated.trim()) {
-        throw new Error("The local browser model returned no text.");
+        throw new Error(`Agent ${agent.id} (${modelId}) returned no text.`);
       }
       return generated.trim();
     }
