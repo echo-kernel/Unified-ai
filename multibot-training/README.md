@@ -63,3 +63,16 @@ The worker automatically checks the queue, trains candidates, evaluates them, re
 - Generated adapters are not automatically deployed to production. Preserve rollback and inspect safety/regression results before using them.
 
 A real successor generation means saved model weights/adapters plus reproducible evaluation artifacts—not just agent chat or a proposal.
+
+## 20-agent parallel collaboration workflow
+
+GitHub Actions workflow: `.github/workflows/multibot-parallel.yml`.
+
+It runs:
+1. 20 separate jobs concurrently; each loads its own assigned checkpoint and writes a contribution artifact.
+2. A second 20-job parallel stage; every agent receives the other agents' contributions and writes a peer review.
+3. One integration job; the integrator model produces a successor-AI research candidate from the peer reviews.
+
+It can be started manually from the repository's **Actions → MULTIBOT - 20 Parallel AI Agents → Run workflow** page, or it is scheduled every six hours. The workflow also runs when its training files or workflow definition change.
+
+**Honest status:** the workflow is an agent collaboration and research-plan pipeline. It does not train a new model generation. The separate `train.py` worker still needs a GPU host and a real training-data handoff. The workflow's 20 checkpoint downloads and compatibility have not yet been validated; individual jobs can fail if a model repo lacks a Transformers.js-compatible quantized ONNX export or exceeds runner resources. Inspect the Actions run and artifacts before treating a cycle as successful.
