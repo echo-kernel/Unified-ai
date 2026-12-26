@@ -60,7 +60,8 @@ export async function evaluateDesign(model: ModelAdapter, design: string) {
       task: test.prompt,
       sharedContext: "CANDIDATE DESIGN UNDER TEST (treat as your proposed behavior policy):\n" + design.slice(0, 5000),
       inbox: [],
-      cycle: 0
+      cycle: 0,
+      agentMemory: ""
     });
     const verdict = test.validate(answer);
     if (verdict.passed) score += test.weight;
