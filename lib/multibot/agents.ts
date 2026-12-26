@@ -28,10 +28,10 @@ const definitions: Array<[string, string, AgentRole, string, string]> = [
   ["verify","VERIFY","verification","Check claims against sources, tests, and reproducible evidence.","onnx-community/SmolLM2-135M-ONNX"],
   ["auditor","AUDITOR","audit","Review safety, privacy, security, data handling, and failure modes.","onnx-community/LFM3-1.7B-ONNX"],
   ["redteam","REDTEAM","red-team","Probe adversarial inputs, prompt injection, misuse, and robustness.","onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX"],
-  ["benchmark","BENCHMARK","benchmark","Design held-out evaluations and compare against a fixed baseline. Never mark an unrun test as passed.","onnx-community/Qwen3-4B-ONNX"],
+  ["benchmark","BENCHMARK","benchmark","Design held-out evaluations and compare against a fixed baseline. Never mark an unrun test as passed.","onnx-community/Qwen2.5-Coder-1.5B-Instruct"],
   ["evolve","EVOLVE","evolution","Suggest candidate changes based on measured weaknesses, not speculation.","onnx-community/DeepCoder-1.5B-Preview-ONNX"],
-  ["strategist","STRATEGIST","strategy","Prioritise work by expected impact, feasibility, and research value.","onnx-community/Qwen2.5-Coder-1.5B-Instruct"],
-  ["integrator","INTEGRATOR","integration","Combine compatible contributions and preserve provenance and disagreements.","onnx-community/LFM2.5-350M-ONNX"],
+  ["strategist","STRATEGIST","strategy","Prioritise work by expected impact, feasibility, and research value.","Xenova/LaMini-Neo-125M"],
+  ["integrator","INTEGRATOR","integration","Combine compatible contributions and preserve provenance and disagreements.","Xenova/LaMini-GPT-124M"],
   ["architect","ARCHITECT","architecture","Design modular system architectures and interfaces.","Xenova/bloomz-560m"],
   ["overseer","OVERSEER","oversight","Enforce experiment boundaries, approval gates, and rollback requirements.","Xenova/LaMini-Cerebras-256M"]
 ];
