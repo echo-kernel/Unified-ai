@@ -115,7 +115,8 @@ jobs:
       - name: Review all peer contributions
         env:
           MULTIBOT_TASK: ${{ inputs.task || 'Collaboratively design and experimentally improve an open AI assistant.' }}
-          MULTIBOT_INPUT: peer-input
+          MULTIBOT_INPUT: review-input
+          MULTIBOT_CONTRIBUTIONS: contribution-input
           MULTIBOT_OUT: out
         run: node multibot-training/parallel-agent.mjs --id=${{ matrix.id }} --name=${{ matrix.name }} --role=${{ matrix.role }} --model=${{ matrix.model }} --phase=review
       - uses: actions/upload-artifact@v4
@@ -127,7 +128,8 @@ jobs:
 
   integrate:
     name: "Integrate successor AI research candidate"
-    needs: peer_review
+    needs: [contribute, peer_review]
+    if: ${{ always() && needs.contribute.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -136,12 +138,21 @@ jobs:
           node-version: 20
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
-      - uses: actions/download-artifact@v4
+      - name: Download all successful contributions
+        uses: actions/download-artifact@v4
+        with:
+          pattern: contribution-*
+          path: contribution-input
+          merge-multiple: true
+          if-no-files-found: error
+      - name: Download available peer reviews
+        uses: actions/download-artifact@v4
         with:
           pattern: review-*
-          path: peer-input
+          path: review-input
           merge-multiple: true
-      - name: Integrate peer-reviewed proposals
+          if-no-files-found: warn
+      - name: Integrate available proposals and reviews
         env:
           MULTIBOT_TASK: ${{ inputs.task || 'Collaboratively design and experimentally improve an open AI assistant.' }}
           MULTIBOT_INPUT: peer-input
